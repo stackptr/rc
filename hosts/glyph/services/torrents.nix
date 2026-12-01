@@ -57,7 +57,11 @@
   };
 
   systemd.services.transmission.path = [pkgs.curl pkgs.findutils pkgs.jq];
-  systemd.services.transmission.serviceConfig.BindPaths = ["/mnt/media/Unsorted"];
+  systemd.services.transmission.serviceConfig = {
+    BindPaths = ["/mnt/media/Unsorted"];
+    Restart = "on-failure";
+    RestartSec = "30s";
+  };
 
   networking.firewall.allowedTCPPorts = [config.services.transmission.settings.peer-port];
 }
