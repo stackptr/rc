@@ -55,7 +55,8 @@
   };
 
   # Ensure Unsorted is group-writable with setgid so Samba (force user jellyfin)
-  # can write and new files inherit the media group
+  # can write and new files, including Transmission's copies (./torrents.nix),
+  # inherit the media group
   systemd.tmpfiles.rules = [
     "d /mnt/media/Unsorted 2775 ${config.services.jellyfin.user} ${config.services.jellyfin.group} -"
   ];

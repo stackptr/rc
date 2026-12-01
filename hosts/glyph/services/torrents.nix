@@ -26,22 +26,22 @@
           click: "https://torrents.zx.dev"
         }' | curl -s -d @- http://127.0.0.1:2586/
 
-        # Copy .mkv files to Unsorted for Jellyfin
+        # Copy .mkv files to Unsorted for Jellyfin. Unsorted is setgid media
+        # (./samba.nix), so copies get group media without a chgrp, which the
+        # unit's SystemCallFilter would kill. Taking the mode from the umask
+        # rather than the 0644 source makes them group-writable.
         UNSORTED="/mnt/media/Unsorted"
         TORRENT_PATH="$TR_TORRENT_DIR/$TR_TORRENT_NAME"
+        umask 002
 
         if [ -d "$TORRENT_PATH" ]; then
           # Folder torrent: copy the folder if it contains at least one .mkv
           if find "$TORRENT_PATH" -name '*.mkv' -print -quit | grep -q .; then
-            cp -r "$TORRENT_PATH" "$UNSORTED/"
-            chgrp -R media "$UNSORTED/$TR_TORRENT_NAME"
-            chmod -R g+rw "$UNSORTED/$TR_TORRENT_NAME"
+            cp -r --no-preserve=mode "$TORRENT_PATH" "$UNSORTED/"
           fi
         elif [[ "$TR_TORRENT_NAME" == *.mkv ]]; then
           # Single .mkv file
-          cp "$TORRENT_PATH" "$UNSORTED/"
-          chgrp media "$UNSORTED/$TR_TORRENT_NAME"
-          chmod g+rw "$UNSORTED/$TR_TORRENT_NAME"
+          cp --no-preserve=mode "$TORRENT_PATH" "$UNSORTED/"
         fi
       '';
       cache-size-mb = 256;
