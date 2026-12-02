@@ -111,7 +111,7 @@ in {
 
     systemd.tmpfiles.rules =
       [
-        # Group-readable only: obsidian-vault-mcp reads it through the group
+        # obsidian-vault-mcp reads it through the group
         "d ${cfg.vaultPath} 0750 obsidian obsidian -"
         "d ${stateDir}/.config/obsidian-headless 0700 obsidian obsidian -"
       ]
@@ -175,7 +175,6 @@ in {
         StateDirectoryMode = "0750";
         UMask = "0027";
 
-        # Read by systemd as root, so the secret needn't be readable by obsidian
         EnvironmentFile = cfg.authTokenFile;
 
         # Skip (not fail) if vault hasn't been configured via `ob sync-setup` yet

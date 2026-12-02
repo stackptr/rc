@@ -58,9 +58,6 @@ in {
 
       serviceConfig = {
         ExecStart = "${startScript}";
-        # Its own user, reading the vault through the group: the vault is
-        # replicated from Obsidian Sync and changes only on the devices, and
-        # the obsidian user's sync credentials stay out of reach
         User = "obsidian-vault-mcp";
         Group = "obsidian-vault-mcp";
         SupplementaryGroups = [cfg.vaultGroup];

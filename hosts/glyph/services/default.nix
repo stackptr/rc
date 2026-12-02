@@ -83,7 +83,6 @@
     extraSetFlags = ["--ssh=false"];
   };
 
-  # Root-owned: systemd reads it for obsidian-sync (EnvironmentFile)
   age.secrets.obsidian-auth-token.file = ./../secrets/obsidian-auth-token.age;
 
   # A deploy key with write access to stackptr/vault; read by systemd as root
@@ -93,7 +92,6 @@
   rc.obsidian-sync = {
     enable = true;
     authTokenFile = config.age.secrets.obsidian-auth-token.path;
-    # A replica: notes change only on my devices, so glyph never uploads
     mode = "mirror-remote";
     git = {
       enable = true;
@@ -177,8 +175,7 @@
     servers.obsidian-vault = {
       url = "http://127.0.0.1:8097/mcp";
       description = "Read files in the Obsidian vault (read-only; notes change only on my devices)";
-      # The server can't write the vault; hide the tools that would try.
-      # read_file is a deprecated alias of read_text_file.
+      # read_file is a deprecated alias of read_text_file
       disabledTools = ["append_file" "copy_file" "create_directory" "edit_file" "move_file" "write_file" "read_file"];
     };
     servers.rc-source = {
