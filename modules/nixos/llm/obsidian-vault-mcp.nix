@@ -15,7 +15,7 @@
   '';
 in {
   options.services.obsidian-vault-mcp = {
-    enable = lib.mkEnableOption "Obsidian vault filesystem MCP server (stdio→HTTP bridge)";
+    enable = lib.mkEnableOption "read-only Obsidian vault filesystem MCP server (stdio→HTTP bridge)";
 
     port = lib.mkOption {
       type = lib.types.port;
@@ -34,10 +34,22 @@ in {
       description = "Absolute path to the Obsidian vault directory.";
     };
 
+    vaultGroup = lib.mkOption {
+      type = lib.types.str;
+      default = "obsidian";
+      description = "Group that can read the vault; the server joins it for read access only.";
+    };
+
     openFirewall = lib.mkEnableOption "opening firewall port for obsidian-vault-mcp";
   };
 
   config = lib.mkIf cfg.enable {
+    users.users.obsidian-vault-mcp = {
+      isSystemUser = true;
+      group = "obsidian-vault-mcp";
+    };
+    users.groups.obsidian-vault-mcp = {};
+
     systemd.services.obsidian-vault-mcp = {
       description = "Obsidian Vault Filesystem MCP Server";
       after = ["network-online.target"];
@@ -46,11 +58,13 @@ in {
 
       serviceConfig = {
         ExecStart = "${startScript}";
-        # Runs as the shared obsidian user so it has full read/write access
-        # to vault files created by obsidian-sync.
-        User = "obsidian";
-        Group = "obsidian";
-        WorkingDirectory = "/var/lib/obsidian";
+        # Its own user, reading the vault through the group: the vault is
+        # replicated from Obsidian Sync and changes only on the devices, and
+        # the obsidian user's sync credentials stay out of reach
+        User = "obsidian-vault-mcp";
+        Group = "obsidian-vault-mcp";
+        SupplementaryGroups = [cfg.vaultGroup];
+        WorkingDirectory = "/";
         Restart = "on-failure";
         RestartSec = 5;
 
@@ -60,7 +74,7 @@ in {
         PrivateTmp = true;
         ProtectHome = true;
         ProtectSystem = "strict";
-        ReadWritePaths = [cfg.vaultPath "/var/lib/obsidian"];
+        ReadOnlyPaths = [cfg.vaultPath];
         ProtectKernelTunables = true;
         ProtectKernelModules = true;
         ProtectControlGroups = true;

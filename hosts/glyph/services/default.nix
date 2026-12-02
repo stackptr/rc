@@ -178,7 +178,10 @@
     };
     servers.obsidian-vault = {
       url = "http://127.0.0.1:8097/mcp";
-      description = "Read and write files in the Obsidian vault";
+      description = "Read files in the Obsidian vault (read-only; notes change only on my devices)";
+      # The server can't write the vault; hide the tools that would try.
+      # read_file is a deprecated alias of read_text_file.
+      disabledTools = ["append_file" "copy_file" "create_directory" "edit_file" "move_file" "write_file" "read_file"];
     };
     servers.rc-source = {
       url = "http://127.0.0.1:8098/mcp";
