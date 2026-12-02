@@ -83,12 +83,8 @@
     extraSetFlags = ["--ssh=false"];
   };
 
-  age.secrets.obsidian-auth-token = {
-    file = ./../secrets/obsidian-auth-token.age;
-    mode = "400";
-    owner = "obsidian";
-    group = "obsidian";
-  };
+  # Root-owned: systemd reads it for obsidian-sync (EnvironmentFile)
+  age.secrets.obsidian-auth-token.file = ./../secrets/obsidian-auth-token.age;
 
   # A deploy key with write access to stackptr/vault; read by systemd as root
   # (LoadCredential), so it keeps the default owner
