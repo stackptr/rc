@@ -93,6 +93,8 @@
   rc.obsidian-sync = {
     enable = true;
     authTokenFile = config.age.secrets.obsidian-auth-token.path;
+    # A replica: notes change only on my devices, so glyph never uploads
+    mode = "mirror-remote";
     git = {
       enable = true;
       remote = "git@github.com:stackptr/vault.git";

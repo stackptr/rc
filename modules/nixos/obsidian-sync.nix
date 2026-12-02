@@ -63,6 +63,16 @@ in {
       description = "Path to a file containing OBSIDIAN_AUTH_TOKEN=<token>.";
     };
 
+    mode = lib.mkOption {
+      type = lib.types.nullOr (lib.types.enum ["bidirectional" "pull-only" "mirror-remote"]);
+      default = null;
+      description = ''
+        Obsidian Sync mode, applied with `ob sync-config` each time the service
+        starts. `mirror-remote` only downloads and reverts local changes. null
+        leaves whatever `ob sync-setup` or `ob sync-config` last set.
+      '';
+    };
+
     git = {
       enable = lib.mkEnableOption "committing the vault to a git repository and pushing it";
 
@@ -162,6 +172,7 @@ in {
         # Skip (not fail) if vault hasn't been configured via `ob sync-setup` yet
         ExecCondition = "${pkgs.obsidian-headless}/bin/ob sync-status --path ${cfg.vaultPath}";
 
+        ExecStartPre = lib.optional (cfg.mode != null) "${pkgs.obsidian-headless}/bin/ob sync-config --path ${cfg.vaultPath} --mode ${cfg.mode}";
         ExecStart = "${pkgs.obsidian-headless}/bin/ob sync --continuous --path ${cfg.vaultPath}";
 
         Restart = "on-failure";
