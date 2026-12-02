@@ -15,6 +15,7 @@ in
     "attic-credentials"
     "user-password"
     "obsidian-auth-token"
+    "vault-deploy-key"
     "navidrome-env"
     "pgadmin-client-secret"
     "pgadmin-password"

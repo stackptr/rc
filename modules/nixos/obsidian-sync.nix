@@ -6,6 +6,48 @@
 }: let
   cfg = config.rc.obsidian-sync;
   stateDir = "/var/lib/obsidian";
+  # Outside the vault, so ob never sees it and Obsidian Sync can't touch it
+  gitDir = "${stateDir}/vault.git";
+
+  knownHosts = pkgs.writeText "github-known-hosts" ''
+    github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+  '';
+
+  # glyph is the repo's only writer, so the push is always a fast-forward and
+  # it never pulls: Obsidian Sync has already merged the devices' edits. Sync
+  # leaves dotfiles on the devices, so .obsidian and .gitignore are kept out of
+  # staging; otherwise each commit would delete the repo's copies.
+  gitSync = pkgs.writeShellApplication {
+    name = "vault-git-sync";
+    runtimeInputs = [pkgs.git pkgs.openssh];
+    text = ''
+      export GIT_DIR=${gitDir} GIT_WORK_TREE=${cfg.vaultPath}
+      export GIT_SSH_COMMAND="ssh -i $CREDENTIALS_DIRECTORY/deploy-key -o IdentitiesOnly=yes -o UserKnownHostsFile=${knownHosts} -o StrictHostKeyChecking=yes"
+      export GIT_AUTHOR_NAME=glyph GIT_AUTHOR_EMAIL=obsidian@glyph.local
+      export GIT_COMMITTER_NAME=glyph GIT_COMMITTER_EMAIL=obsidian@glyph.local
+
+      # Before `ob sync-setup` (or after a reset) the vault is empty, and
+      # committing it would delete every note
+      if [ -z "$(ls -A "$GIT_WORK_TREE")" ]; then
+        echo "vault is empty; skipping" >&2
+        exit 0
+      fi
+
+      # First run: take the repo's history without touching the vault
+      if [ ! -e "$GIT_DIR/HEAD" ]; then
+        git init -q -b ${cfg.git.branch}
+        git remote add origin ${lib.escapeShellArg cfg.git.remote}
+        git fetch -q origin ${cfg.git.branch}
+        git reset -q origin/${cfg.git.branch}
+      fi
+
+      git add -A -- . ':!.obsidian' ':!.gitignore'
+      if ! git diff --cached --quiet; then
+        git commit -q -m "auto backup (glyph)"
+      fi
+      git push -q origin ${cfg.git.branch}
+    '';
+  };
 in {
   options.rc.obsidian-sync = {
     enable = lib.mkEnableOption "Obsidian headless vault sync";
@@ -20,6 +62,33 @@ in {
       type = lib.types.path;
       description = "Path to a file containing OBSIDIAN_AUTH_TOKEN=<token>.";
     };
+
+    git = {
+      enable = lib.mkEnableOption "committing the vault to a git repository and pushing it";
+
+      remote = lib.mkOption {
+        type = lib.types.str;
+        example = "git@github.com:stackptr/vault.git";
+        description = "SSH URL of the repository on GitHub.";
+      };
+
+      branch = lib.mkOption {
+        type = lib.types.str;
+        default = "main";
+        description = "Branch to commit to and push.";
+      };
+
+      sshKeyFile = lib.mkOption {
+        type = lib.types.path;
+        description = "Private SSH key with write access to the repository (a deploy key).";
+      };
+
+      interval = lib.mkOption {
+        type = lib.types.str;
+        default = "*:0/15";
+        description = "systemd OnCalendar expression for how often to commit and push.";
+      };
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -30,10 +99,47 @@ in {
     };
     users.groups.obsidian = {};
 
-    systemd.tmpfiles.rules = [
-      "d ${cfg.vaultPath} 0755 obsidian obsidian -"
-      "d ${stateDir}/.config/obsidian-headless 0700 obsidian obsidian -"
-    ];
+    systemd.tmpfiles.rules =
+      [
+        "d ${cfg.vaultPath} 0755 obsidian obsidian -"
+        "d ${stateDir}/.config/obsidian-headless 0700 obsidian obsidian -"
+      ]
+      ++ lib.optional cfg.git.enable "d ${gitDir} 0700 obsidian obsidian -";
+
+    systemd.services.vault-git-sync = lib.mkIf cfg.git.enable {
+      description = "Commit the Obsidian vault and push it to GitHub";
+      after = ["network-online.target"];
+      wants = ["network-online.target"];
+
+      serviceConfig = {
+        Type = "oneshot";
+        User = "obsidian";
+        Group = "obsidian";
+        WorkingDirectory = cfg.vaultPath;
+
+        # Root reads the agenix file, so the key isn't readable by the other
+        # services running as obsidian
+        LoadCredential = "deploy-key:${cfg.git.sshKeyFile}";
+
+        ExecStart = lib.getExe gitSync;
+
+        NoNewPrivileges = true;
+        PrivateTmp = true;
+        PrivateDevices = true;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        ReadOnlyPaths = [cfg.vaultPath];
+        ReadWritePaths = [gitDir];
+      };
+    };
+
+    systemd.timers.vault-git-sync = lib.mkIf cfg.git.enable {
+      wantedBy = ["timers.target"];
+      timerConfig = {
+        OnCalendar = cfg.git.interval;
+        Persistent = true;
+      };
+    };
 
     systemd.services.obsidian-sync = {
       description = "Obsidian headless vault sync";

@@ -90,9 +90,18 @@
     group = "obsidian";
   };
 
+  # A deploy key with write access to stackptr/vault; read by systemd as root
+  # (LoadCredential), so it keeps the default owner
+  age.secrets.vault-deploy-key.file = ./../secrets/vault-deploy-key.age;
+
   rc.obsidian-sync = {
     enable = true;
     authTokenFile = config.age.secrets.obsidian-auth-token.path;
+    git = {
+      enable = true;
+      remote = "git@github.com:stackptr/vault.git";
+      sshKeyFile = config.age.secrets.vault-deploy-key.path;
+    };
   };
 
   age.secrets.kagi-api-key = {
