@@ -15,7 +15,7 @@ in {
       model = "stroma:${model}";
       clients = [
         {
-          # oMLX on Stroma (hosts/Stroma/omlx.nix)
+          # oMLX on stroma (hosts/stroma/omlx.nix)
           type = "openai-compatible";
           name = "stroma";
           api_base = "http://stroma.note-iwato.ts.net:8000/v1";

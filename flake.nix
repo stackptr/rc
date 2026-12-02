@@ -92,7 +92,7 @@
       url = "github:homebrew/homebrew-cask";
       flake = false;
     };
-    # oMLX's own tap (the repo root holds Formula/omlx.rb); Stroma only
+    # oMLX's own tap (the repo root holds Formula/omlx.rb); stroma only
     homebrew-omlx = {
       url = "github:jundot/omlx";
       flake = false;
@@ -142,13 +142,13 @@
         };
 
         darwinConfigurations = {
-          Rhizome = mkDarwinHost {
-            hostname = "Rhizome";
+          rhizome = mkDarwinHost {
+            hostname = "rhizome";
             username = "corey";
           };
 
-          Stroma = mkDarwinHost {
-            hostname = "Stroma";
+          stroma = mkDarwinHost {
+            hostname = "stroma";
             username = "corey";
           };
 

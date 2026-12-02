@@ -4,9 +4,9 @@ System configuration flake for NixOS / [nix-darwin][nix-darwin-repo] hosts:
 
 - 🗿 [`glyph`](./hosts/glyph/default.nix): NAS and homelab
 - 🦞 [`lobtop`](./hosts/lobtop/default.nix): work laptop / MacBook Pro (M5 Pro)
-- 🌿 [`Rhizome`](./hosts/Rhizome/default.nix): personal laptop / 14-inch MacBook Pro
+- 🌿 [`rhizome`](./hosts/rhizome/default.nix): personal laptop / 14-inch MacBook Pro
 - 🍄 [`spore`](./hosts/spore/default.nix): VPS hosted on CloudCone
-- 🪵 [`Stroma`](./hosts/Stroma/default.nix): Mac Studio (M5 Ultra); serves local LLMs
+- 🪵 [`stroma`](./hosts/stroma/default.nix): Mac Studio (M5 Ultra); serves local LLMs
 - 🌀 [`zeta`](./hosts/zeta/default.nix): ARM server / Raspberry Pi 4 Model B
 
 <details>

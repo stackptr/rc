@@ -110,7 +110,7 @@ _: let
     (mkRule {
       uid = "filesystem-full";
       title = "Filesystem nearly full";
-      # Stroma: /private holds Xcode's sealed simulator runtimes (always ~98%
+      # stroma: /private holds Xcode's sealed simulator runtimes (always ~98%
       # full), the agenix ramdisk and app nullfs wrappers; /Volumes/Archive
       # (smbfs) is glyph's pool, covered by the ZFS rule. APFS volumes share
       # their container's free space, so only the Data volume is checked.
@@ -129,7 +129,7 @@ _: let
     # waiting for the resource. Unlike utilisation, it stays low on a busy
     # host whose work isn't contending (glyph's capped AudioMuse workers), and
     # rises when something is actually being made to wait. macOS has no PSI,
-    # so Stroma has no series.
+    # so stroma has no series.
     (mkRule {
       uid = "cpu-pressure";
       title = "CPU pressure high";
@@ -177,7 +177,7 @@ _: let
     (mkRule {
       uid = "mac-thermal-pressure";
       title = "Mac thermal pressure";
-      # mactop on Stroma: 0 Nominal, 1 Fair, 2 Serious, 3 Critical. Serious
+      # mactop on stroma: 0 Nominal, 1 Fair, 2 Serious, 3 Critical. Serious
       # and above means macOS is throttling the SoC (e.g. during inference).
       expr = "mactop_thermal_state >= 2";
       summary = "{{ $labels.instance }} has been at thermal state {{ $values.A.Value }} (2 Serious, 3 Critical) for 10m and is throttling";
