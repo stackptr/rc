@@ -211,7 +211,8 @@ in {
               "mcp__figma__get_metadata"
               "mcp__figma__get_screenshot"
               # MCP: the gateway on glyph, by upstream server. Globs follow tool
-              # renames upstream; obsidian-vault is left out so its writes prompt.
+              # renames upstream; obsidian-vault (read-only) is left out so reading
+              # my notes prompts.
               "mcp__glyph__aws-knowledge__*"
               "mcp__glyph__basic-memory__*"
               "mcp__glyph__cloudflare-docs__*"
