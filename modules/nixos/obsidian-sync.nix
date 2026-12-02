@@ -63,6 +63,16 @@ in {
       description = "Path to a file containing OBSIDIAN_AUTH_TOKEN=<token>.";
     };
 
+    mode = lib.mkOption {
+      type = lib.types.nullOr (lib.types.enum ["bidirectional" "pull-only" "mirror-remote"]);
+      default = null;
+      description = ''
+        Obsidian Sync mode, applied with `ob sync-config` each time the service
+        starts. `mirror-remote` only downloads and reverts local changes. null
+        leaves whatever `ob sync-setup` or `ob sync-config` last set.
+      '';
+    };
+
     git = {
       enable = lib.mkEnableOption "committing the vault to a git repository and pushing it";
 
@@ -101,7 +111,8 @@ in {
 
     systemd.tmpfiles.rules =
       [
-        "d ${cfg.vaultPath} 0755 obsidian obsidian -"
+        # obsidian-vault-mcp reads it through the group
+        "d ${cfg.vaultPath} 0750 obsidian obsidian -"
         "d ${stateDir}/.config/obsidian-headless 0700 obsidian obsidian -"
       ]
       ++ lib.optional cfg.git.enable "d ${gitDir} 0700 obsidian obsidian -";
@@ -128,6 +139,15 @@ in {
         PrivateDevices = true;
         ProtectSystem = "strict";
         ProtectHome = true;
+        RestrictAddressFamilies = ["AF_UNIX" "AF_INET" "AF_INET6"];
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectKernelLogs = true;
+        ProtectControlGroups = true;
+        RestrictSUIDSGID = true;
+        RestrictNamespaces = true;
+        LockPersonality = true;
+        CapabilityBoundingSet = "";
         ReadOnlyPaths = [cfg.vaultPath];
         ReadWritePaths = [gitDir];
       };
@@ -152,12 +172,15 @@ in {
         Group = "obsidian";
         WorkingDirectory = stateDir;
         StateDirectory = "obsidian";
+        StateDirectoryMode = "0750";
+        UMask = "0027";
 
         EnvironmentFile = cfg.authTokenFile;
 
         # Skip (not fail) if vault hasn't been configured via `ob sync-setup` yet
         ExecCondition = "${pkgs.obsidian-headless}/bin/ob sync-status --path ${cfg.vaultPath}";
 
+        ExecStartPre = lib.optional (cfg.mode != null) "${pkgs.obsidian-headless}/bin/ob sync-config --path ${cfg.vaultPath} --mode ${cfg.mode}";
         ExecStart = "${pkgs.obsidian-headless}/bin/ob sync --continuous --path ${cfg.vaultPath}";
 
         Restart = "on-failure";
@@ -165,7 +188,17 @@ in {
 
         NoNewPrivileges = true;
         PrivateTmp = true;
+        PrivateDevices = true;
         ProtectSystem = "strict";
+        ProtectHome = true;
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectKernelLogs = true;
+        ProtectControlGroups = true;
+        RestrictSUIDSGID = true;
+        RestrictNamespaces = true;
+        LockPersonality = true;
+        CapabilityBoundingSet = "";
         ReadWritePaths = [cfg.vaultPath "${stateDir}/.config/obsidian-headless"];
       };
     };

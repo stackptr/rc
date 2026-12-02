@@ -83,12 +83,7 @@
     extraSetFlags = ["--ssh=false"];
   };
 
-  age.secrets.obsidian-auth-token = {
-    file = ./../secrets/obsidian-auth-token.age;
-    mode = "400";
-    owner = "obsidian";
-    group = "obsidian";
-  };
+  age.secrets.obsidian-auth-token.file = ./../secrets/obsidian-auth-token.age;
 
   # A deploy key with write access to stackptr/vault; read by systemd as root
   # (LoadCredential), so it keeps the default owner
@@ -97,6 +92,7 @@
   rc.obsidian-sync = {
     enable = true;
     authTokenFile = config.age.secrets.obsidian-auth-token.path;
+    mode = "mirror-remote";
     git = {
       enable = true;
       remote = "git@github.com:stackptr/vault.git";
@@ -178,7 +174,9 @@
     };
     servers.obsidian-vault = {
       url = "http://127.0.0.1:8097/mcp";
-      description = "Read and write files in the Obsidian vault";
+      description = "Read files in the Obsidian vault (read-only; notes change only on my devices)";
+      # read_file is a deprecated alias of read_text_file
+      disabledTools = ["append_file" "copy_file" "create_directory" "edit_file" "move_file" "write_file" "read_file"];
     };
     servers.rc-source = {
       url = "http://127.0.0.1:8098/mcp";
