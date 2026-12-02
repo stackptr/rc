@@ -139,6 +139,15 @@ in {
         PrivateDevices = true;
         ProtectSystem = "strict";
         ProtectHome = true;
+        RestrictAddressFamilies = ["AF_UNIX" "AF_INET" "AF_INET6"];
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectKernelLogs = true;
+        ProtectControlGroups = true;
+        RestrictSUIDSGID = true;
+        RestrictNamespaces = true;
+        LockPersonality = true;
+        CapabilityBoundingSet = "";
         ReadOnlyPaths = [cfg.vaultPath];
         ReadWritePaths = [gitDir];
       };
@@ -180,7 +189,17 @@ in {
 
         NoNewPrivileges = true;
         PrivateTmp = true;
+        PrivateDevices = true;
         ProtectSystem = "strict";
+        ProtectHome = true;
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectKernelLogs = true;
+        ProtectControlGroups = true;
+        RestrictSUIDSGID = true;
+        RestrictNamespaces = true;
+        LockPersonality = true;
+        CapabilityBoundingSet = "";
         ReadWritePaths = [cfg.vaultPath "${stateDir}/.config/obsidian-headless"];
       };
     };
