@@ -92,7 +92,7 @@
   rc.obsidian-sync = {
     enable = true;
     authTokenFile = config.age.secrets.obsidian-auth-token.path;
-    mode = "mirror-remote";
+    mode = "bidirectional";
     git = {
       enable = true;
       remote = "git@github.com:stackptr/vault.git";
@@ -174,7 +174,7 @@
     };
     servers.obsidian-vault = {
       url = "http://127.0.0.1:8097/mcp";
-      description = "Read files in the Obsidian vault (read-only; notes change only on my devices)";
+      description = "Read files in the Obsidian vault (read-only)";
       # read_file is a deprecated alias of read_text_file
       disabledTools = ["append_file" "copy_file" "create_directory" "edit_file" "move_file" "write_file" "read_file"];
     };
