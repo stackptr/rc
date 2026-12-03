@@ -13,10 +13,9 @@
     github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
   '';
 
-  # glyph is the repo's only writer, so the push is always a fast-forward and
-  # it never pulls: Obsidian Sync has already merged the devices' edits. Sync
-  # leaves dotfiles on the devices, so .obsidian and .gitignore are kept out of
-  # staging; otherwise each commit would delete the repo's copies.
+  # Commits the vault as Obsidian Sync left it, then merges changes reviewed
+  # on the remote into the vault, where obsidian-sync uploads them to the
+  # devices.
   gitSync = pkgs.writeShellApplication {
     name = "vault-git-sync";
     runtimeInputs = [pkgs.git pkgs.openssh];
@@ -41,10 +40,24 @@
         git reset -q origin/${cfg.git.branch}
       fi
 
-      git add -A -- . ':!.obsidian' ':!.gitignore'
+      # ob keeps its lock in .obsidian
+      mkdir -p "$GIT_DIR/info"
+      echo /.obsidian/ >"$GIT_DIR/info/exclude"
+
+      git add -A
       if ! git diff --cached --quiet; then
         git commit -q -m "auto backup (glyph)"
       fi
+
+      git fetch -q origin ${cfg.git.branch}
+      # Check before touching the vault: a conflicted merge would leave
+      # markers in notes, and obsidian-sync would upload them
+      if ! git merge-tree --write-tree HEAD origin/${cfg.git.branch} >/dev/null; then
+        git push -q -f origin HEAD:refs/heads/glyph
+        echo "origin/${cfg.git.branch} conflicts with the vault; merge origin/glyph into it and resolve them" >&2
+        exit 1
+      fi
+      git merge -q --no-edit origin/${cfg.git.branch}
       git push -q origin ${cfg.git.branch}
     '';
   };
@@ -139,6 +152,7 @@ in {
         PrivateDevices = true;
         ProtectSystem = "strict";
         ProtectHome = true;
+        UMask = "0027";
         RestrictAddressFamilies = ["AF_UNIX" "AF_INET" "AF_INET6"];
         ProtectKernelTunables = true;
         ProtectKernelModules = true;
@@ -148,8 +162,7 @@ in {
         RestrictNamespaces = true;
         LockPersonality = true;
         CapabilityBoundingSet = "";
-        ReadOnlyPaths = [cfg.vaultPath];
-        ReadWritePaths = [gitDir];
+        ReadWritePaths = [cfg.vaultPath gitDir];
       };
     };
 
