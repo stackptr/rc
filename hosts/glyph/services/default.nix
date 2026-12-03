@@ -180,7 +180,7 @@
       description = "Read-only source of my NixOS and nix-darwin configuration (github.com/stackptr/rc), as last deployed on glyph. Use it for questions about how my machines and services are set up.";
       # It serves a store path, so writes always fail; read_file is a
       # deprecated alias of read_text_file.
-      disabledTools = ["create_directory" "edit_file" "move_file" "write_file" "read_file"];
+      disabledTools = ["append_file" "copy_file" "create_directory" "edit_file" "move_file" "write_file" "read_file"];
     };
     servers.context7 = {
       url = "https://mcp.context7.com/mcp";
