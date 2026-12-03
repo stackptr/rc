@@ -1,7 +1,6 @@
 {
   config,
   inputs,
-  lib,
   pkgs,
   ...
 }: {
@@ -120,15 +119,13 @@
   services.basic-memory.enable = true;
   rc.backup = {
     enable = true;
-    paths =
-      [
-        config.services.postgresqlBackup.location
-        config.services.freshrss.dataDir
-        "/var/lib/basic-memory"
-        "/var/lib/open-webui"
-        "/var/lib/roon-server/backup"
-      ]
-      ++ lib.optional config.rc.obsidian-sync.enable config.rc.obsidian-sync.vaultPath;
+    paths = [
+      config.services.postgresqlBackup.location
+      config.services.freshrss.dataDir
+      "/var/lib/basic-memory"
+      "/var/lib/open-webui"
+      "/var/lib/roon-server/backup"
+    ];
   };
   services.mcp-nixos.enable = true;
   services.grafana-mcp = {
