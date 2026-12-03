@@ -355,6 +355,23 @@ _: let
     })
   ];
 
+  vaultRules = [
+    (mkRule {
+      uid = "obsidian-sync-stuck";
+      title = "Obsidian Sync stuck";
+      # One restart by the watchdog is routine; a second within 30m means
+      # restarting didn't get ob syncing again
+      datasourceUid = loki;
+      expr = ''sum(count_over_time({host="glyph", unit="obsidian-sync-watchdog.service"} |= "restarting" [30m]))'';
+      evaluator = {
+        type = "gt";
+        params = [1];
+      };
+      summary = "obsidian-sync-watchdog restarted obsidian-sync {{ printf \"%.0f\" $values.A.Value }} times in 30m and it still isn't syncing; check {unit=\"obsidian-sync.service\"} in Loki";
+      for = "0s";
+    })
+  ];
+
   mkGroup = name: rules: {
     orgId = 1;
     inherit name rules;
@@ -370,6 +387,7 @@ in {
       (mkGroup "telemetry" (logRules ++ datasourceRules ++ pipelineRules))
       (mkGroup "web" webRules)
       (mkGroup "mcp" mcpRules)
+      (mkGroup "vault" vaultRules)
     ];
   };
 }
