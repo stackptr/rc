@@ -215,5 +215,26 @@ in {
         ReadWritePaths = [cfg.vaultPath "${stateDir}/.config/obsidian-headless"];
       };
     };
+
+    # ob can hang on reconnecting after a network failure without exiting, so
+    # Restart= never sees it. While connected it logs "Fully synced" every 30s;
+    # a quiet journal means it's stuck.
+    systemd.services.obsidian-sync-watchdog = {
+      description = "Restart obsidian-sync when it stops logging";
+      serviceConfig.Type = "oneshot";
+      path = [config.systemd.package];
+      script = ''
+        systemctl is-active -q obsidian-sync.service || exit 0
+        if [ -z "$(journalctl -q -o cat -u obsidian-sync.service --since '10 min ago' -n 1)" ]; then
+          echo "obsidian-sync has logged nothing in 10 minutes; restarting it"
+          systemctl restart obsidian-sync.service
+        fi
+      '';
+    };
+
+    systemd.timers.obsidian-sync-watchdog = {
+      wantedBy = ["timers.target"];
+      timerConfig.OnCalendar = "*:0/5";
+    };
   };
 }
