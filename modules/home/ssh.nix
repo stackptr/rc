@@ -58,7 +58,7 @@ in {
       # A Mac with a Secretive key offers it first (Touch ID) through
       # Secretive's agent; its public key in identityFile picks it out of the
       # agent. The YubiKeys stay as the fallback.
-      matchBlocks."glyph spore zeta stroma *.note-iwato.ts.net" = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (lib.hm.dag.entryBefore ["*"] {
+      matchBlocks."glyph spore zeta stroma lobtop *.note-iwato.ts.net" = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (lib.hm.dag.entryBefore ["*"] {
         identityFile =
           lib.optional hasSecureEnclaveKey "${pkgs.writeText "secretive.pub" secureEnclaveKey}"
           ++ [
@@ -76,6 +76,15 @@ in {
       });
       matchBlocks."glyph spore zeta glyph.note-iwato.ts.net spore.note-iwato.ts.net zeta.note-iwato.ts.net".user = "mu";
       matchBlocks."stroma stroma.note-iwato.ts.net".user = "corey";
+      # lobtop is off the tailnet while WARP is connected (hosts/lobtop/
+      # managed-device.nix), so reach it through Stroma over the home LAN.
+      # Stroma's sshd resolves the mDNS name, so this works only while lobtop
+      # is at home.
+      matchBlocks.lobtop = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+        hostname = "LOB-MG2QJH49W7.local";
+        proxyJump = "stroma";
+        user = "corey.johns";
+      };
       extraConfig = ''
         IgnoreUnknown UseKeychain
         UseKeychain yes

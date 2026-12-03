@@ -38,9 +38,19 @@ in {
   # check then fails to resolve connectivity-check.warp-svc. So Tailscale's
   # DNS is off on this host (`tailscale set --accept-dns=false`, kept in the
   # Mac app's state, not here) and WARP's proxy stays the default resolver.
+  # Logging out of Tailscale resets it; set it again after re-adding lobtop.
   # This sends only tailnet names to MagicDNS, which still answers at
   # 100.100.100.100. Short names like `glyph` don't resolve; use
   # glyph.note-iwato.ts.net.
+  #
+  # Even so, lobtop is offline to the tailnet while WARP is connected: WARP
+  # refuses traffic that leaves by the physical interface rather than its
+  # tunnel, which is where tailscaled sends its control, DERP and STUN
+  # traffic. Connections lobtop starts to peers on the home LAN still work
+  # directly, but control never learns lobtop's endpoints, so peers can't
+  # count on reaching it.
+  # T3 Code goes through its Cloudflare relay instead, and SSH through Stroma
+  # (modules/home/ssh.nix).
   environment.etc."resolver/note-iwato.ts.net".text = ''
     nameserver 100.100.100.100
   '';
