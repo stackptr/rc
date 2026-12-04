@@ -183,6 +183,22 @@ _: let
       summary = "{{ $labels.instance }} has been at thermal state {{ $values.A.Value }} (2 Serious, 3 Critical) for 10m and is throttling";
       for = "10m";
     })
+    (mkRule {
+      uid = "mac-swap-growth";
+      title = "Mac swap growing fast";
+      # macOS never jetsams a frontmost app: a runaway one (a Safari tab, 3 Dec
+      # 2026) is compressed, then swapped until the disk fills, and the Mac
+      # stops answering logins about 90 minutes in. The swap level alone isn't
+      # a signal: Stroma held 30 GB for a week in Nov without trouble. That
+      # incident grew 8 GB per 10m; the steepest growth in the 60 days before
+      # it was 7 GB in 15m.
+      expr = ''delta(mactop_memory_gb{type="swap_used"}[30m])'';
+      evaluator = {
+        type = "gt";
+        params = [8];
+      };
+      summary = "Swap on {{ $labels.instance }} grew {{ printf \"%.0f\" $values.A.Value }} GB in 30m; find the process with `top -o mem` before the Mac stops responding";
+    })
   ];
 
   storageRules = [
