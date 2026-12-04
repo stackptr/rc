@@ -410,11 +410,11 @@
     "llm-profile": {
       "flake": false,
       "locked": {
-        "lastModified": 1795195170,
-        "narHash": "sha256-8P8XwORI6+3yL1lHLjbAY6L5/nPwI4kT0qqnPcAAXTQ=",
+        "lastModified": 1796405167,
+        "narHash": "sha256-aN5BprjhVNe46Nk97R/Alv7Xu8GQSOjRnzxFnUwJ7zU=",
         "owner": "stackptr",
         "repo": "llm-profile",
-        "rev": "f9ba1480d151a83813abd9cae947a4d26cde82bf",
+        "rev": "bb97e648959fc71a782b173da0103946e46b1196",
         "type": "github"
       },
       "original": {
