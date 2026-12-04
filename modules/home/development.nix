@@ -160,6 +160,10 @@ in {
               "Bash(git add *)"
               "Bash(git blame *)"
               "Bash(git branch *)"
+              # Local and undone by the reflog. The -c form is how my
+              # instructions tell agents to commit, since signing needs me.
+              "Bash(git commit *)"
+              "Bash(git -c commit.gpgsign=false commit *)"
               "Bash(git diff *)"
               "Bash(git log *)"
               "Bash(git remote -v*)"
@@ -264,8 +268,10 @@ in {
     # open review threads, reply to a bot's thread, and resolve one. The
     # last two refuse threads a person started. gh-review-reply-human
     # replies to those and isn't allowed here: llm-profile's
-    # address-pr-review skill allows it while that skill runs. They call the
-    # `gh` on PATH, so on glyph they act as the agents' GitHub app, not as me.
+    # address-pr-review skill allows it while that skill runs. GraphQL reads
+    # ask too, since `gh api graphql` takes its query with `-f`;
+    # gh-graphql-read runs them and refuses mutations. They call the `gh` on
+    # PATH, so on glyph they act as the agents' GitHub app, not as me.
     (mkIf cfg.ai.enable (let
       script = name:
         pkgs.writeShellApplication {
@@ -273,7 +279,7 @@ in {
           runtimeInputs = [pkgs.jq];
           text = builtins.readFile ./gh-review/${name}.sh;
         };
-      allowed = ["gh-review-threads" "gh-review-reply" "gh-resolve-thread"];
+      allowed = ["gh-review-threads" "gh-review-reply" "gh-resolve-thread" "gh-graphql-read"];
     in {
       home.packages = map script (allowed ++ ["gh-review-reply-human"]);
       programs.claude-code.settings.permissions.allow = map (name: "Bash(${name} *)") allowed;
