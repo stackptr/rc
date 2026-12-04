@@ -160,6 +160,10 @@ in {
               "Bash(git add *)"
               "Bash(git blame *)"
               "Bash(git branch *)"
+              # Local and undone by the reflog. The -c form is how my
+              # instructions tell agents to commit, since signing needs me.
+              "Bash(git commit *)"
+              "Bash(git -c commit.gpgsign=false commit *)"
               "Bash(git diff *)"
               "Bash(git log *)"
               "Bash(git remote -v*)"
