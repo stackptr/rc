@@ -179,7 +179,7 @@
       ++ ["-- ${lib.getExe pkgs.nono} -s run --profile ${user} --no-audit --"]
     );
     # Allowed: the tier's MCP proxy, OpenCode's own server on loopback and
-    # oMLX on Stroma, by address. Everything else, DNS included, is rejected.
+    # oMLX on stroma, by address. Everything else, DNS included, is rejected.
     firewall = ''
       ip46tables -N ${user}-out 2>/dev/null || ip46tables -F ${user}-out
       iptables -A ${user}-out -o lo -p tcp -d 127.0.0.1 --dport ${toString tier.mcpPort} -j RETURN

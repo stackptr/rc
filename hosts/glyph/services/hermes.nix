@@ -1,6 +1,6 @@
 # Hermes Agent (github.com/NousResearch/hermes-agent) as a read-only ops
 # agent: it answers in one Slack channel and will run cron jobs there, using
-# the local model on Stroma. Its only tools are grafana-mcp's read tools and
+# the local model on stroma. Its only tools are grafana-mcp's read tools and
 # a FreshRSS server limited to reading and marking articles.
 #
 # Lockdown: it reads untrusted text (spore's nginx_access logs carry

@@ -3,5 +3,5 @@
 let
   keys = import ../keys.nix;
 in {
-  "home/secrets/aichat-env.age".publicKeys = [keys.glyph keys.Rhizome keys.Stroma] ++ keys.admins;
+  "home/secrets/aichat-env.age".publicKeys = [keys.glyph keys.rhizome keys.stroma] ++ keys.admins;
 }

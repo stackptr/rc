@@ -8,6 +8,9 @@
   };
   system.primaryUser = "corey";
 
+  networking.hostName = "stroma";
+  networking.localHostName = "stroma";
+
   system.stateVersion = 5;
   nixpkgs.hostPlatform = "aarch64-darwin";
 }

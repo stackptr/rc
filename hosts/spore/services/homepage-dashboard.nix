@@ -262,7 +262,7 @@ in {
                 url = "http://stroma.note-iwato.ts.net:8000/v1/models";
                 refreshInterval = 60000;
                 # oMLX requires a key on any non-loopback bind
-                # (hosts/Stroma/omlx.nix). HOMEPAGE_VAR_OMLX_KEY is an oMLX sub-key in homepage-env.age.
+                # (hosts/stroma/omlx.nix). HOMEPAGE_VAR_OMLX_KEY is an oMLX sub-key in homepage-env.age.
                 headers.Authorization = "Bearer {{HOMEPAGE_VAR_OMLX_KEY}}";
                 display = "dynamic-list";
                 mappings = {
