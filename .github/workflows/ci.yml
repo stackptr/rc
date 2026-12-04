@@ -196,7 +196,7 @@ jobs:
     permissions:
       actions: read
     steps:
-    - uses: stackptr/actions/slack-notify@64f9d824393b74c4dabaec6834211b3032622008 # v1.2.0
+    - uses: stackptr/actions/slack-notify@758feb7876c0cf86a1dfb01cc0dece7ce9a6b170 # v1.2.1
       with:
         token: ${{ secrets.SLACK_BOT_TOKEN }}
         channel: "#alerts"
