@@ -9,9 +9,9 @@ let
     }) [
       "glyph"
       "lobtop"
-      "Rhizome"
+      "rhizome"
       "spore"
-      "Stroma"
+      "stroma"
       "zeta"
     ];
 in
@@ -37,7 +37,7 @@ in
     secureEnclave = builtins.listToAttrs (map (h: {
       name = h;
       value = firstLine (builtins.readFile ./../hosts/${h}/secretive.pub);
-    }) ["Rhizome" "Stroma"]);
+    }) ["rhizome" "stroma"]);
 
     # SSH login keys in the iPhones' Secure Enclaves (Rootshell, Touch ID on
     # every use). Plain ecdsa like secureEnclave, so the Touch ID is enforced

@@ -67,7 +67,7 @@ in {
             labels.instance = "zeta";
           }
           {
-            # nix-darwin; see hosts/Stroma/monitoring.nix
+            # nix-darwin; see hosts/stroma/monitoring.nix
             targets = [
               "stroma.note-iwato.ts.net:9100"
             ];
@@ -76,7 +76,7 @@ in {
         ];
       }
       {
-        # Apple Silicon metrics from mactop on Stroma (hosts/Stroma/monitoring.nix).
+        # Apple Silicon metrics from mactop on stroma (hosts/stroma/monitoring.nix).
         job_name = "mactop";
         static_configs = [
           {
@@ -86,8 +86,8 @@ in {
         ];
       }
       {
-        # oMLX (LLM server on Stroma) through json_exporter, which fetches
-        # oMLX's /api/status on each scrape (hosts/Stroma/monitoring.nix).
+        # oMLX (LLM server on stroma) through json_exporter, which fetches
+        # oMLX's /api/status on each scrape (hosts/stroma/monitoring.nix).
         # oMLX down fails the scrape, so "Scrape target down" covers it.
         job_name = "omlx";
         metrics_path = "/probe";
@@ -211,7 +211,7 @@ in {
       }
       {
         # Alloy's own metrics (log read and Loki push counters). spore, zeta
-        # and Stroma listen on 0.0.0.0:12345 for this.
+        # and stroma listen on 0.0.0.0:12345 for this.
         job_name = "alloy";
         static_configs = [
           {
@@ -227,7 +227,7 @@ in {
             labels.instance = "zeta";
           }
           {
-            # Ships oMLX's log (hosts/Stroma/monitoring.nix)
+            # Ships oMLX's log (hosts/stroma/monitoring.nix)
             targets = ["stroma.note-iwato.ts.net:12345"];
             labels.instance = "stroma";
           }

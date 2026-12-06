@@ -126,7 +126,7 @@
       type = "remote";
       url = mcpURL;
     };
-    # oMLX on Stroma (hosts/Stroma/omlx.nix)
+    # oMLX on stroma (hosts/stroma/omlx.nix)
     provider.stroma = {
       npm = "@ai-sdk/openai-compatible";
       name = "Stroma";
@@ -342,7 +342,7 @@ in {
 
   # Only spore's nginx may reach OpenCode's server over the tailnet, which
   # puts Pocket ID in front of it (code.zx.dev). T3 has no proxy: only the
-  # iPhone, iPad, Stroma, Rhizome and lobtop connect to it, and T3's pairing
+  # iPhone, iPad, stroma, rhizome and lobtop connect to it, and T3's pairing
   # is their gate; zeta's Gatus reads its unauthenticated descriptor. This
   # can't go in nixos-fw: tailscaled's ts-input chain, first in filter INPUT,
   # accepts everything from tailscale0 before nixos-fw sees it. mangle INPUT
