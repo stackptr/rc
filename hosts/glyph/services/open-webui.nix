@@ -180,8 +180,8 @@ in {
     inherit port;
     host = "0.0.0.0";
     # Also holds the OpenAI-compatible connections (URLs and keys), oMLX on
-    # Stroma among them: http://stroma.note-iwato.ts.net:8000/v1 with an
-    # oMLX sub-key (hosts/Stroma/omlx.nix).
+    # stroma among them: http://stroma.note-iwato.ts.net:8000/v1 with an
+    # oMLX sub-key (hosts/stroma/omlx.nix).
     environmentFile = config.age.secrets.open-webui-env.path;
     environment = {
       ENABLE_OLLAMA_API = "False";

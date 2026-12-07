@@ -122,7 +122,7 @@ jobs:
     - name: Evaluate system configurations
       run: |
         rc=0
-        for host in Rhizome Stroma lobtop; do
+        for host in rhizome stroma lobtop; do
           nix eval --raw --option allow-import-from-derivation false \
             ".#darwinConfigurations.$host.system.drvPath" 2>eval.log || rc=1
           echo
@@ -169,8 +169,8 @@ jobs:
     - name: Build system configurations
       run: |
         nix build \
-          .#darwinConfigurations.Rhizome.system \
-          .#darwinConfigurations.Stroma.system \
+          .#darwinConfigurations.rhizome.system \
+          .#darwinConfigurations.stroma.system \
           .#darwinConfigurations.lobtop.system
     # As in build's step of the same name
     - name: Push to Attic

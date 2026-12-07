@@ -1,4 +1,4 @@
-import ./mk-host.nix "Stroma" [
+import ./mk-host.nix "stroma" [
   "omlx-api-key"
   "omlx-monitoring-key"
 ]

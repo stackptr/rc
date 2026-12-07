@@ -6,7 +6,7 @@ let
   glyphSecrets = import ./secrets/glyph.nix;
   lobtopSecrets = import ./secrets/lobtop.nix;
   sporeSecrets = import ./secrets/spore.nix;
-  stromaSecrets = import ./secrets/Stroma.nix;
+  stromaSecrets = import ./secrets/stroma.nix;
   zetaSecrets = import ./secrets/zeta.nix;
   homeSecrets = import ./secrets/home.nix;
 in

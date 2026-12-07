@@ -256,7 +256,7 @@ in {
           (mkEndpoint {
             name = "models";
             group = "sites";
-            # spore proxies / to oMLX's admin UI on Stroma. The UI loads without
+            # spore proxies / to oMLX's admin UI on stroma. The UI loads without
             # an API key, so this needs no credentials.
             url = "https://models.zx.dev/";
             conditions = ["[STATUS] == 200"];

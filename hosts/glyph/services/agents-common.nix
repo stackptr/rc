@@ -1,7 +1,7 @@
 # Shared by the interactive agents (./agents.nix) and the tier jobs
 # (./agent-tiers.nix).
 {
-  # oMLX on Stroma (hosts/Stroma/omlx.nix)
+  # oMLX on stroma (hosts/stroma/omlx.nix)
   stromaModel = "Qwen3.8-27B-MTPLX-Optimized-Quality";
   stromaPort = 8000;
 

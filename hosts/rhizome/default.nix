@@ -17,7 +17,7 @@
   };
 
   # A user secret, read by home-manager through osConfig. Decrypted at boot
-  # with sshd's host key (hosts/Rhizome/key.pub).
+  # with sshd's host key (hosts/rhizome/key.pub).
   age.secrets.aichat-env = {
     file = ../../home/secrets/aichat-env.age;
     owner = username;

@@ -1,8 +1,9 @@
 # Build the system config and switch to it when running `just` with no args
 default: switch
 
-# Substitute work laptop hostname if necessary
-hostname := `h=$(hostname | cut -d "." -f 1); case "$h" in LOB-*) echo "lobtop";; *) echo "$h";; esac`
+# Substitute work laptop hostname if necessary. Flake hosts are lowercase,
+# whatever case the machine reports.
+hostname := `h=$(hostname | cut -d "." -f 1); case "$h" in LOB-*) echo "lobtop";; *) echo "$h" | tr '[:upper:]' '[:lower:]';; esac`
 
 # Build, show the diff, and ask before activating
 switch host=hostname: (_switch host "--ask")

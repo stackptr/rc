@@ -93,7 +93,7 @@ in {
   };
   homebrew.brews = ["jundot/omlx/omlx"];
 
-  # A daemon rather than a user agent: Stroma usually runs without anyone
+  # A daemon rather than a user agent: stroma usually runs without anyone
   # logged in, and an agent only starts at login.
   # The script is in the store, and changes with the declared settings, so a
   # switch that changes them reloads the daemon.
