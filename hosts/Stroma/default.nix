@@ -19,6 +19,13 @@
     system = true;
   };
 
+  # Stroma is switched over SSH, where nobody can quit an open app for
+  # `mas upgrade`, so activation would hang. The App Store's own automatic
+  # updates upgrade these apps instead, and a new masApps entry needs
+  # `mas get <id>` once here. Cleanup still keeps every listed app.
+  homebrew.onActivation.extraEnv.HOMEBREW_BUNDLE_MAS_SKIP =
+    toString (builtins.attrValues config.homebrew.masApps);
+
   # Remote Login, open only to the YubiKeys, Rhizome and the iPhones. sshd's
   # host key is also Stroma's agenix identity (hosts/Stroma/key.pub).
   services.openssh = {
