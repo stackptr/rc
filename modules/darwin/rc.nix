@@ -28,6 +28,11 @@ in {
       onActivation = {
         cleanup = "zap";
         upgrade = true;
+        # `mas upgrade` waits for a running app to quit, which hangs activation
+        # over SSH. The App Store's own automatic updates upgrade these apps
+        # instead, and a new masApps entry needs `mas get <id>` once per Mac.
+        # Cleanup still keeps every listed app.
+        extraEnv.HOMEBREW_BUNDLE_MAS_SKIP = toString (builtins.attrValues config.homebrew.masApps);
       };
       taps = builtins.attrNames config.nix-homebrew.taps; # See: zhaofengli/nix-homebrew#5
       # N.B.: Cleanup uninstalls every App Store app not listed here, however it
