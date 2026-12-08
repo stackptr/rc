@@ -57,6 +57,11 @@
   };
 
   systemd.services.transmission.path = [pkgs.curl pkgs.findutils pkgs.jq];
+  # The package is pinned, but the unit's PATH changes with every nixpkgs
+  # bump, and a start after a long run can take longer than its 90s start
+  # timeout, which fails the switch and rolls back the whole deploy. Restart
+  # it by hand after changing its settings.
+  systemd.services.transmission.restartIfChanged = false;
   systemd.services.transmission.serviceConfig = {
     BindPaths = ["/mnt/media/Unsorted"];
     Restart = "on-failure";
