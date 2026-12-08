@@ -1,33 +1,18 @@
-# Every host's sshd key (lib/keys.nix) in /etc/ssh/ssh_known_hosts, under
-# each name the Macs reach it by (modules/home/ssh.nix), so ssh never asks
-# to trust a host of ours.
-{keys, ...}: let
-  tailnet = name: [name "${name}.note-iwato.ts.net"];
+# Every host's sshd key (lib/keys.nix) in /etc/ssh/ssh_known_hosts, under its
+# short and tailnet names, so ssh never asks to trust a host of ours. Other
+# names a host is reached by set HostKeyAlias (modules/home/ssh.nix).
+{
+  lib,
+  keys,
+  self,
+  ...
+}: let
+  hosts = builtins.attrNames self.nixosConfigurations ++ builtins.attrNames self.darwinConfigurations;
 in {
-  programs.ssh.knownHosts = {
-    glyph = {
-      hostNames = tailnet "glyph";
-      publicKey = keys.glyph;
-    };
-    spore = {
-      hostNames = tailnet "spore" ++ ["spore.zx.dev"];
-      publicKey = keys.spore;
-    };
-    zeta = {
-      hostNames = tailnet "zeta";
-      publicKey = keys.zeta;
-    };
-    stroma = {
-      hostNames = tailnet "stroma";
-      publicKey = keys.Stroma;
-    };
-    rhizome = {
-      hostNames = tailnet "rhizome";
-      publicKey = keys.Rhizome;
-    };
-    lobtop = {
-      hostNames = tailnet "lobtop" ++ ["LOB-MG2QJH49W7.local"];
-      publicKey = keys.lobtop;
-    };
-  };
+  programs.ssh.knownHosts = lib.genAttrs hosts (host: let
+    name = lib.toLower host;
+  in {
+    hostNames = [name "${name}.note-iwato.ts.net"];
+    publicKey = keys.${host};
+  });
 }

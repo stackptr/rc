@@ -84,6 +84,7 @@ in {
         hostname = "LOB-MG2QJH49W7.local";
         proxyJump = "stroma";
         user = "corey.johns";
+        extraOptions.HostKeyAlias = "lobtop";
       };
       extraConfig = ''
         IgnoreUnknown UseKeychain
