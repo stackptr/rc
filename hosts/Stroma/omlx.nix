@@ -12,9 +12,10 @@
 # directory name). oMLX rewrites both files from the admin dashboard
 # (http://127.0.0.1:8000/admin), so they can't be store symlinks. Instead
 # `settings` and `modelSettings` below are deep-merged into them before each
-# start, along with the master API key from agenix: declared keys win, and
-# everything else (sub-keys, server_aliases, models' pinned/default flags)
-# stays editable in the dashboard. A dashboard change to a declared key
+# start, along with the master API key and the sub-keys from agenix
+# (lib/omlx-keys.nix): declared keys win, and everything else
+# (server_aliases, models' pinned/default flags) stays editable in the
+# dashboard. A dashboard change to a declared key, or a sub-key added there,
 # lasts until the next restart. Declare only values that differ from oMLX's
 # defaults, so new defaults arrive with upgrades.
 {
@@ -62,6 +63,23 @@
     };
   };
 
+  # Name -> client hosts; see the file for the format of each key's secret.
+  subKeys = builtins.attrNames (import ../../lib/omlx-keys.nix);
+
+  # Replaces the whole list. A key keeps its created_at as long as its value
+  # stays the same, so renaming one keeps its date.
+  subKeysFilter = ''
+    | (.auth.sub_keys // []) as $old
+    | .auth.sub_keys = [
+        ${builtins.toJSON subKeys}[] as $name
+        | ($ARGS.named[$name] | rtrimstr("\n") | sub("^[A-Za-z_][A-Za-z0-9_]*="; "")) as $key
+        | {
+            key: $key,
+            name: $name,
+            created_at: (([$old[] | select(.key == $key) | .created_at] | first) // (now | todate))
+          }
+      ]'';
+
   # A missing file starts from {}; jq's `*` merges objects recursively and
   # replaces arrays. `filter` runs after the merge, with `args` passed to jq.
   # Written to a temp file and renamed, as oMLX does, with its 0600 mode
@@ -103,8 +121,11 @@ in {
     mkdir -p ${basePath}
     umask 077
     ${mergeInto "${basePath}/settings.json" (json.generate "omlx-settings.json" settings) {
-      args = "--rawfile apiKey ${config.age.secrets.omlx-api-key.path}";
-      filter = ''| .auth.api_key = ($apiKey | rtrimstr("\n"))'';
+      args = lib.escapeShellArgs (
+        ["--rawfile" "apiKey" config.age.secrets.omlx-api-key.path]
+        ++ lib.concatMap (name: ["--rawfile" name config.age.secrets."omlx-key-${name}".path]) subKeys
+      );
+      filter = ''| .auth.api_key = ($apiKey | rtrimstr("\n"))${subKeysFilter}'';
     }}
     ${mergeInto "${basePath}/model_settings.json" (json.generate "omlx-model-settings.json" modelSettings) {}}
     # The keg's opt/ link, as the formula's own service uses: bin/omlx can
@@ -116,10 +137,19 @@ in {
 
   # Decrypted at boot, before login. If the daemon starts first, the merge
   # fails and launchd retries.
-  age.secrets.omlx-api-key = {
-    file = ./secrets/omlx-api-key.age;
-    owner = user;
-  };
+  age.secrets =
+    {
+      omlx-api-key = {
+        file = ./secrets/omlx-api-key.age;
+        owner = user;
+      };
+    }
+    // lib.listToAttrs (map (name:
+      lib.nameValuePair "omlx-key-${name}" {
+        file = ./secrets/omlx-keys/${name}.age;
+        owner = user;
+      })
+    subKeys);
 
   launchd.daemons.omlx.serviceConfig = {
     UserName = user;
