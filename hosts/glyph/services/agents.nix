@@ -194,6 +194,9 @@
         "${home}/.local/state/opencode"
         "${home}/.claude"
         "${home}/.pi/agent"
+        # Entire's state, written by its hooks
+        "${home}/.config/entire"
+        "${home}/.local/state/entire"
       ];
     };
   };
@@ -298,8 +301,9 @@
   # user, and the agents run their shell tools with it
   shell = lib.getExe pkgs.bash;
   # procps for ps: T3 reads the process table to stop agents and find the
-  # ports their servers listen on
-  path = [ghWithToken] ++ (with pkgs; [bash coreutils findutils gnugrep gnused git procps]);
+  # ports their servers listen on. entire for the Claude Code and git hooks
+  # of repos with Entire enabled, which skip silently without it.
+  path = [ghWithToken] ++ (with pkgs; [bash coreutils entire findutils gnugrep gnused git procps]);
   # Give up after 5 failed starts in 5 minutes instead of looping, so the
   # "Systemd unit failed" alert fires rather than only the restart one
   startLimit = {
@@ -461,6 +465,7 @@ in {
     ${workspaces} = dir;
     "${home}/.config" = dir;
     "${home}/.config/opencode" = dir;
+    "${home}/.config/entire" = dir;
     "${home}/.config/nono" = dir;
     "${home}/.config/nono/profiles" = dir;
     "${home}/.config/nono/profiles/agents.json" = link nonoProfile;
@@ -471,6 +476,7 @@ in {
     "${home}/.local/share/opencode" = dir;
     "${home}/.local/state" = dir;
     "${home}/.local/state/opencode" = dir;
+    "${home}/.local/state/entire" = dir;
     "${home}/.claude" = dir;
     "${home}/.pi" = dir;
     "${home}/.pi/agent" = dir;
@@ -542,6 +548,49 @@ in {
     timerConfig = {
       OnBootSec = "1m";
       OnUnitActiveSec = "20m";
+    };
+  };
+
+  # Entire's git hooks in the repositories that enable it (a committed
+  # .entire/settings.json), so agents' commits get checkpoints. Elsewhere
+  # the devShell installs them, which T3's workspaces never enter, and
+  # `entire enable` would rewrite the committed agent hooks to its own
+  # version's, so only the git hooks are installed. Checkpoints stay in the
+  # clone: teleomycete can't push to the checkpoint repository, and Entire's
+  # pre-push hook passes its failures on to the agent's push.
+  systemd.services.agents-entire-hooks = {
+    description = "Entire git hooks in the agents' repositories";
+    after = ["systemd-tmpfiles-setup.service" "systemd-tmpfiles-resetup.service"];
+    path = with pkgs; [coreutils entire git gnugrep jq];
+    environment.HOME = home;
+    serviceConfig =
+      hardening
+      // {
+        Type = "oneshot";
+        Restart = "no";
+      };
+    script = ''
+      status=0
+      for settings in ${workspaces}/*/.entire/settings.json ${workspaces}/*/*/.entire/settings.json; do
+        [ -f "$settings" ] || continue
+        repo=$(dirname "$(dirname "$settings")")
+        cd "$repo" || continue
+        if ! grep -qs "Entire CLI hooks" "$(git rev-parse --git-path hooks)/prepare-commit-msg"; then
+          entire configure --force || status=1
+        fi
+        if ! jq -e '.strategy_options.push_sessions == false and .telemetry == false' .entire/settings.local.json >/dev/null 2>&1; then
+          entire configure --local --skip-push-sessions --telemetry=false || status=1
+        fi
+      done
+      exit $status
+    '';
+  };
+  # A repository T3 clones goes without checkpoints until the next run
+  systemd.timers.agents-entire-hooks = {
+    wantedBy = ["timers.target"];
+    timerConfig = {
+      OnBootSec = "2m";
+      OnUnitActiveSec = "5m";
     };
   };
 
