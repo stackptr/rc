@@ -18,6 +18,7 @@
     "spore-fallback" = entryBefore ["glyph zeta stroma spore"] {
       match = "originalhost spore ${tailnetDown "spore"}";
       hostname = "spore.zx.dev";
+      extraOptions.HostKeyAlias = "spore";
     };
     "jump-fallback" = entryBefore ["*"] {
       match = "originalhost glyph,zeta,stroma ${tailnetDown "%n"}";
@@ -28,6 +29,7 @@
     };
     "spore.zx.dev" = entryBefore ["*"] {
       user = "mu";
+      extraOptions.HostKeyAlias = "spore";
       identityFile = ["~/.ssh/id_ed25519_sk_rc_a" "~/.ssh/id_ed25519_sk_rc_b"];
       identitiesOnly = true;
       identityAgent = "none";
