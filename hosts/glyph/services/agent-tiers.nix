@@ -221,73 +221,76 @@
     esac
   '';
 in {
-  users.users = lib.mapAttrs' (_: cfg:
-    lib.nameValuePair cfg.user {
-      isSystemUser = true;
-      group = cfg.user;
-      inherit (cfg) home;
-    })
-  cfgs;
+  users.users =
+    lib.mapAttrs' (_: cfg:
+      lib.nameValuePair cfg.user {
+        isSystemUser = true;
+        group = cfg.user;
+        inherit (cfg) home;
+      })
+    cfgs;
   users.groups = lib.mapAttrs' (_: cfg: lib.nameValuePair cfg.user {}) cfgs;
 
   systemd.tmpfiles.settings.agent-tiers = lib.mkMerge (lib.mapAttrsToList (_: cfg: let
-    dir = {
-      d = {
-        inherit (cfg) user;
-        group = cfg.user;
-        mode = "0700";
+      dir = {
+        d = {
+          inherit (cfg) user;
+          group = cfg.user;
+          mode = "0700";
+        };
       };
-    };
-  in
-    lib.genAttrs [
-      cfg.home
-      "${cfg.home}/.config"
-      "${cfg.home}/.config/nono"
-      "${cfg.home}/.config/nono/profiles"
-      # Granted by the nono profile, so they have to exist first
-      "${cfg.home}/.config/opencode"
-      "${cfg.home}/.local"
-      "${cfg.home}/.local/share"
-      "${cfg.home}/.local/share/opencode"
-      "${cfg.home}/.local/state"
-      "${cfg.home}/.local/state/opencode"
-    ] (_: dir)
-    // {"${cfg.home}/.config/nono/profiles/${cfg.user}.json"."L+".argument = "${cfg.nonoProfile}";})
-  cfgs);
+    in
+      lib.genAttrs [
+        cfg.home
+        "${cfg.home}/.config"
+        "${cfg.home}/.config/nono"
+        "${cfg.home}/.config/nono/profiles"
+        # Granted by the nono profile, so they have to exist first
+        "${cfg.home}/.config/opencode"
+        "${cfg.home}/.local"
+        "${cfg.home}/.local/share"
+        "${cfg.home}/.local/share/opencode"
+        "${cfg.home}/.local/state"
+        "${cfg.home}/.local/state/opencode"
+      ] (_: dir)
+      // {"${cfg.home}/.config/nono/profiles/${cfg.user}.json"."L+".argument = "${cfg.nonoProfile}";})
+    cfgs);
 
   networking.firewall.extraCommands = lib.concatMapStrings (cfg: cfg.firewall) (lib.attrValues cfgs);
   networking.firewall.extraStopCommands = lib.concatMapStrings (cfg: cfg.firewallStop) (lib.attrValues cfgs);
 
   # A group per tier, served to it by a loopback proxy as ./agents.nix does
   # for the write tier's
-  services.mcpjungle.groups = lib.mapAttrs' (name: cfg:
-    lib.nameValuePair cfg.group {
-      inherit (tiers.${name}) description;
-      includedTools = tiers.${name}.tools;
-    })
-  cfgs;
-  services.nginx = {
-    enable = true;
-    virtualHosts = lib.mapAttrs' (name: cfg:
-      lib.nameValuePair "mcp-${cfg.user}" {
-        listen = [
-          {
-            addr = "127.0.0.1";
-            port = tiers.${name}.mcpPort;
-          }
-        ];
-        locations."= ${cfg.mcpPath}" = {
-          proxyPass = "http://127.0.0.1:${toString mcpjunglePort}${cfg.mcpPath}";
-          extraConfig = ''
-            proxy_http_version 1.1;
-            proxy_set_header Connection "";
-            proxy_buffering off;
-            proxy_read_timeout 1h;
-          '';
-        };
-        locations."/".return = "404";
+  services.mcpjungle.groups =
+    lib.mapAttrs' (name: cfg:
+      lib.nameValuePair cfg.group {
+        inherit (tiers.${name}) description;
+        includedTools = tiers.${name}.tools;
       })
     cfgs;
+  services.nginx = {
+    enable = true;
+    virtualHosts =
+      lib.mapAttrs' (name: cfg:
+        lib.nameValuePair "mcp-${cfg.user}" {
+          listen = [
+            {
+              addr = "127.0.0.1";
+              port = tiers.${name}.mcpPort;
+            }
+          ];
+          locations."= ${cfg.mcpPath}" = {
+            proxyPass = "http://127.0.0.1:${toString mcpjunglePort}${cfg.mcpPath}";
+            extraConfig = ''
+              proxy_http_version 1.1;
+              proxy_set_header Connection "";
+              proxy_buffering off;
+              proxy_read_timeout 1h;
+            '';
+          };
+          locations."/".return = "404";
+        })
+      cfgs;
   };
 
   environment.systemPackages = [agentRun];

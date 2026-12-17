@@ -6,7 +6,8 @@
   username,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.programs.zed;
 
   jsonFormat = pkgs.formats.json {};
