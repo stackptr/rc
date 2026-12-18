@@ -20,12 +20,10 @@ in
     "navidrome-env"
     "pgadmin-client-secret"
     "pgadmin-password"
-    "opencode-env"
     "claude-code-env"
     "restic-env"
     "restic-password"
     "ssh-client-key"
-    "hermes-omlx-env"
     "hermes-slack-env"
     "hermes-freshrss-env"
   ]

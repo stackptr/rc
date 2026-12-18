@@ -156,7 +156,7 @@
       // {
         ReadWritePaths = [home];
         # STROMA_API_KEY; systemd reads it as root before switching user
-        EnvironmentFile = config.age.secrets.opencode-env.path;
+        EnvironmentFile = config.age.secrets.omlx-key-opencode.path;
         WorkingDirectory = "/tmp";
       };
     propertyValue = value:

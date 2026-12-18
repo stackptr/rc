@@ -131,7 +131,7 @@
       npm = "@ai-sdk/openai-compatible";
       name = "Stroma";
       options.baseURL = stromaURL;
-      # An oMLX sub-key, from opencode-env.age
+      # An oMLX sub-key (age.secrets.omlx-key-opencode below)
       options.apiKey = "{env:STROMA_API_KEY}";
       models.${stromaModel}.name = "Qwen 3.8 27B";
     };
@@ -307,9 +307,10 @@
     startLimitBurst = 5;
   };
 in {
-  # STROMA_API_KEY
-  age.secrets.opencode-env = {
-    file = ../secrets/opencode-env.age;
+  # STROMA_API_KEY: oMLX's "opencode" sub-key (lib/omlx-keys.nix), which the
+  # agent tiers share
+  age.secrets.omlx-key-opencode = {
+    file = ../../Stroma/secrets/omlx-keys/opencode.age;
     owner = user;
   };
   # CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`, so Claude Code agents
@@ -562,7 +563,7 @@ in {
       hardening
       // {
         ExecStart = "${nonoRun} ${lib.getExe pkgs.opencode} serve --port ${toString opencodePort} --hostname 0.0.0.0";
-        EnvironmentFile = config.age.secrets.opencode-env.path;
+        EnvironmentFile = config.age.secrets.omlx-key-opencode.path;
         StateDirectory = "opencode";
         StateDirectoryMode = "0700";
         WorkingDirectory = workspaces;
@@ -650,7 +651,7 @@ in {
       // {
         ExecStart = "${lib.getExe' t3code "t3"} serve --base-dir ${t3Home} --host 0.0.0.0 --port ${toString t3Port}";
         EnvironmentFile = [
-          config.age.secrets.opencode-env.path
+          config.age.secrets.omlx-key-opencode.path
           config.age.secrets.claude-code-env.path
         ];
         StateDirectory = ["opencode" "t3code"];
