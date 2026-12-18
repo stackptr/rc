@@ -82,7 +82,7 @@
   # User secrets, read by home-manager through osConfig
   age.secrets = {
     aichat-env = {
-      file = ../../home/secrets/aichat-env.age;
+      file = ../Stroma/secrets/omlx-keys/aichat.age;
       owner = username;
     };
     # glyph's SSH client key (keys.clients.glyph) for root on spore and zeta
