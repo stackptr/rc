@@ -384,7 +384,7 @@ in {
   # than derived, so a server added later isn't theirs until it's added here.
   services.mcpjungle.groups.agents = {
     description = "Tools for the coding agents";
-    includedServers = ["aws-knowledge" "basic-memory" "cloudflare-docs" "context7" "deepwiki" "grafana" "kagi" "mcp-nixos" "rc-source"];
+    includedServers = ["aws-knowledge" "basic-memory" "cloudflare-docs" "context7" "deepwiki" "grafana" "kagi" "mcp-nixos" "rc-source" "serpapi"];
   };
   # Serves only that group's endpoint. proxy_pass names the path, so
   # whatever URI matched, MCPJungle sees this one.

@@ -109,6 +109,11 @@
     mode = "440";
   };
 
+  age.secrets.serpapi-api-key = {
+    file = ./../secrets/serpapi-api-key.age;
+    mode = "440";
+  };
+
   age.secrets.grafana-mcp-token = {
     file = ./../secrets/grafana-mcp-token.age;
     mode = "440";
@@ -164,6 +169,17 @@
       description = "Kagi web search and page extraction";
       headers.Authorization = "Bearer $KAGI_API_KEY";
       environmentFile = config.age.secrets.kagi-api-key.path;
+    };
+    servers.serpapi = {
+      # SerpApi's hosted server; it takes the API key as a bearer token.
+      url = "https://mcp.serpapi.com/mcp";
+      description = "SerpApi search engines, including Amazon search (engine=amazon) and product details (engine=amazon_product)";
+      headers.Authorization = "Bearer $SERPAPI_API_KEY";
+      environmentFile = config.age.secrets.serpapi-api-key.path;
+      # Only search: extract duplicates kagi's page extraction, and
+      # search_table and search_dashboard are UI variants of search for MCP
+      # Apps hosts.
+      disabledTools = ["extract" "search_table" "search_dashboard"];
     };
     servers.grafana = {
       url = "http://127.0.0.1:8095/mcp";
