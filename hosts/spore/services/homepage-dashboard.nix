@@ -74,12 +74,21 @@
     };
 in {
   age.secrets.homepage-env.file = ./../secrets/homepage-env.age;
-  # systemd reads environmentFiles only at start, and the decrypted path never
-  # changes, so a new secret otherwise waits for the next restart.
-  systemd.services.homepage-dashboard.restartTriggers = [config.age.secrets.homepage-env.file];
+  # HOMEPAGE_VAR_OMLX_KEY: oMLX's "homepage" sub-key (lib/omlx-keys.nix)
+  age.secrets.omlx-key-homepage.file = ./../../Stroma/secrets/omlx-keys/homepage.age;
+  # systemd reads environmentFiles only at start, and the decrypted paths never
+  # change, so a new secret otherwise waits for the next restart.
+  systemd.services.homepage-dashboard.restartTriggers = [
+    config.age.secrets.homepage-env.file
+    config.age.secrets.omlx-key-homepage.file
+  ];
   services.homepage-dashboard = {
     enable = true;
-    environmentFiles = [config.age.secrets.homepage-env.path];
+    # The key last, so it wins over a copy left in homepage-env
+    environmentFiles = [
+      config.age.secrets.homepage-env.path
+      config.age.secrets.omlx-key-homepage.path
+    ];
     allowedHosts = "localhost:8082,127.0.0.1:8082,dash.zx.dev";
     settings = {
       color = "sky";
@@ -262,7 +271,7 @@ in {
                 url = "http://stroma.note-iwato.ts.net:8000/v1/models";
                 refreshInterval = 60000;
                 # oMLX requires a key on any non-loopback bind
-                # (hosts/Stroma/omlx.nix). HOMEPAGE_VAR_OMLX_KEY is an oMLX sub-key in homepage-env.age.
+                # (hosts/Stroma/omlx.nix); HOMEPAGE_VAR_OMLX_KEY is above.
                 headers.Authorization = "Bearer {{HOMEPAGE_VAR_OMLX_KEY}}";
                 display = "dynamic-list";
                 mappings = {
