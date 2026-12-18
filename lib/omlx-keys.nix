@@ -10,7 +10,7 @@
   monitoring = []; # bare; json_exporter on Stroma
   hermes = ["glyph"]; # OMLX_API_KEY=
   opencode = ["glyph"]; # STROMA_API_KEY=; OpenCode, T3 and the agent tiers
-  open-webui = ["glyph"]; # bare
+  open-webui = ["glyph"]; # OPENAI_API_KEYS=
   homepage = ["spore"]; # HOMEPAGE_VAR_OMLX_KEY=
   aichat = ["glyph" "Rhizome"]; # STROMA_API_KEY=; also aichat on Stroma
   audiomuse = []; # bare; set in AudioMuse's setup wizard
