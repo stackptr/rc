@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   pkgs,
   ...
 }: {
@@ -10,10 +11,18 @@
     the-unarchiver
   ];
 
+  nix-homebrew.taps."saffsanity/homebrew-sill" = inputs.homebrew-sill;
+
   homebrew = {
     enable = true;
     casks = [
       "legcord"
+      # The cask is auto_updates; greedy lets Homebrew upgrade it when the
+      # homebrew-sill input moves.
+      {
+        name = "saffsanity/sill/sill";
+        greedy = true;
+      }
     ];
   };
 

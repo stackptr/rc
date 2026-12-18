@@ -406,6 +406,22 @@
         "type": "github"
       }
     },
+    "homebrew-sill": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796795460,
+        "narHash": "sha256-wgERczc2dRQ6+Kpflgsm9Laqfzff6bPpIKB0qy4FuOM=",
+        "owner": "Saffsanity",
+        "repo": "homebrew-sill",
+        "rev": "be8afadfa3e17c2f43a385f82ad9b7f813784d03",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Saffsanity",
+        "repo": "homebrew-sill",
+        "type": "github"
+      }
+    },
     "llm-profile": {
       "flake": false,
       "locked": {
@@ -701,6 +717,7 @@
         "homebrew-cask": "homebrew-cask",
         "homebrew-core": "homebrew-core",
         "homebrew-omlx": "homebrew-omlx",
+        "homebrew-sill": "homebrew-sill",
         "llm-profile": "llm-profile",
         "nix-darwin": "nix-darwin",
         "nix-homebrew": "nix-homebrew",
