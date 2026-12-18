@@ -42,7 +42,7 @@
 
   # A user secret, read by home-manager through osConfig
   age.secrets.aichat-env = {
-    file = ../../home/secrets/aichat-env.age;
+    file = ./secrets/omlx-keys/aichat.age;
     owner = username;
   };
 }

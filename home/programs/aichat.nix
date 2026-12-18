@@ -5,8 +5,8 @@
 }: let
   model = "Qwen3.8-27B-MTPLX-Optimized-Quality";
   # STROMA_API_KEY=<oMLX sub-key>; aichat reads <CLIENT>_API_KEY from it.
-  # A system secret (home/secrets/aichat-env.age) on the hosts that declare
-  # it; aichat is only installed there.
+  # A system secret (oMLX's "aichat" sub-key, lib/omlx-keys.nix) on the hosts
+  # that declare it; aichat is only installed there.
   envFile = osConfig.age.secrets.aichat-env.path or null;
 in {
   programs.aichat = {
