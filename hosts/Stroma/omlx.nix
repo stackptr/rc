@@ -145,11 +145,11 @@ in {
       };
     }
     // lib.listToAttrs (map (name:
-      lib.nameValuePair "omlx-key-${name}" {
-        file = ./secrets/omlx-keys/${name}.age;
-        owner = user;
-      })
-    subKeys);
+        lib.nameValuePair "omlx-key-${name}" {
+          file = ./secrets/omlx-keys/${name}.age;
+          owner = user;
+        })
+      subKeys);
 
   launchd.daemons.omlx.serviceConfig = {
     UserName = user;
