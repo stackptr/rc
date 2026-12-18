@@ -97,6 +97,11 @@
       url = "github:jundot/omlx";
       flake = false;
     };
+    # Sill's own tap; Stroma only
+    homebrew-sill = {
+      url = "github:Saffsanity/homebrew-sill";
+      flake = false;
+    };
     llm-profile = {
       url = "github:stackptr/llm-profile";
       flake = false;
