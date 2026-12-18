@@ -8,6 +8,7 @@ in
     "grafana-secret-key"
     "kagi-api-key"
     "context7-api-key"
+    "serpapi-api-key"
     "open-terminal-env"
     "open-webui-api-key"
     "open-webui-env"
