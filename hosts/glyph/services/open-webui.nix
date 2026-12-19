@@ -42,9 +42,11 @@
 
   # Active models — listed models are enabled with full config.
   # All other models from the API provider are deactivated automatically.
+  # oMLX lists its default model under its alias, `default`
+  # (hosts/Stroma/omlx.nix), not its directory name.
   models = {
+    default.name = "Stroma default";
     "Qwen3.8-27B-MTPLX-Optimized-Quality".name = "Qwen 3.8 27B";
-    "Muse-Glimmer-1.5-30B-oQ4e".name = "Muse Glimmer 1.5 30B";
   };
 
   modelIds = builtins.toJSON (builtins.attrNames models);

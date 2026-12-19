@@ -1,14 +1,15 @@
 # Shared by the interactive agents (./agents.nix) and the tier jobs
 # (./agent-tiers.nix).
 let
-  stromaModel = "Muse-Glimmer-1.5-30B-oQ4e";
+  # oMLX's alias for its default model (defaultModel in
+  # hosts/Stroma/omlx.nix), so a model swap there needs no change here.
+  stromaModel = "default";
 in {
-  # oMLX on Stroma (hosts/Stroma/omlx.nix). Every agent defaults to
-  # stromaModel; the interactive ones can also pick Qwen 3.8, kept as a
-  # fallback while Glimmer settles in.
+  # oMLX on Stroma. Every agent uses stromaModel; the interactive ones can
+  # also pick Qwen 3.8, the previous default, kept as a fallback.
   inherit stromaModel;
   stromaModels = {
-    ${stromaModel} = "Muse Glimmer 1.5 30B";
+    ${stromaModel} = "Stroma default";
     "Qwen3.8-27B-MTPLX-Optimized-Quality" = "Qwen 3.8 27B";
   };
   stromaPort = 8000;
