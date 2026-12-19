@@ -14,10 +14,10 @@
 # `settings` and `modelSettings` below are deep-merged into them before each
 # start, along with the master API key and the sub-keys from agenix
 # (lib/omlx-keys.nix): declared keys win, and everything else
-# (server_aliases, models' pinned/default flags) stays editable in the
-# dashboard. A dashboard change to a declared key, or a sub-key added there,
-# lasts until the next restart. Declare only values that differ from oMLX's
-# defaults, so new defaults arrive with upgrades.
+# (server_aliases, models' pinned flags) stays editable in the dashboard. A
+# dashboard change to a declared key, or a sub-key added there, lasts until
+# the next restart. Declare only values that differ from oMLX's defaults, so
+# new defaults arrive with upgrades.
 {
   config,
   inputs,
@@ -45,6 +45,21 @@
       port = 8000;
     };
   };
+
+  # Clients ask for `default` (oMLX resolves a model_alias after directory
+  # names), so changing the model here and switching Stroma moves all of them.
+  # It's also oMLX's default model (is_default), for requests that name none.
+  defaultModel = "Muse-Glimmer-1.5-30B-oQ4e";
+
+  # The merge never deletes keys, so the model that held the alias before
+  # would keep it, and oMLX would resolve `default` to whichever it finds
+  # first. Aliases set in the dashboard on other models are left alone.
+  defaultModelFilter = ''
+    | .models |= map_values(
+        (if .model_alias == "default" then del(.model_alias) else . end)
+        | del(.is_default)
+      )
+    | .models[$defaultModel] += {model_alias: "default", is_default: true}'';
 
   modelSettings.models = {
     "Qwen3.8-27B-MTPLX-Optimized-Quality" = {
@@ -127,7 +142,10 @@ in {
       );
       filter = ''| .auth.api_key = ($apiKey | rtrimstr("\n"))${subKeysFilter}'';
     }}
-    ${mergeInto "${basePath}/model_settings.json" (json.generate "omlx-model-settings.json" modelSettings) {}}
+    ${mergeInto "${basePath}/model_settings.json" (json.generate "omlx-model-settings.json" modelSettings) {
+      args = lib.escapeShellArgs ["--arg" "defaultModel" defaultModel];
+      filter = defaultModelFilter;
+    }}
     # The keg's opt/ link, as the formula's own service uses: bin/omlx can
     # be taken by something else (the menubar app installs its CLI there),
     # and then `brew link` fails and bin/omlx isn't Homebrew's. --base-path
