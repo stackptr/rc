@@ -138,11 +138,12 @@ in {
       model = {
         provider = "custom";
         base_url = "http://stroma.note-iwato.ts.net:8000/v1";
-        default = "Muse-Glimmer-1.5-30B-oQ4e";
+        # oMLX's alias for its default model (hosts/Stroma/omlx.nix)
+        default = "default";
         key_env = "OMLX_API_KEY";
-        # oMLX advertises the model's full window (1M for Glimmer); a smaller
-        # one keeps prefill (~1k tok/s) fast and makes compression kick in
-        # earlier.
+        # oMLX advertises the model's full window (1M for Muse Glimmer 1.5);
+        # a smaller one keeps prefill (~1k tok/s) fast and makes compression
+        # kick in earlier.
         context_length = 65536;
       };
       timezone = "America/Los_Angeles";
