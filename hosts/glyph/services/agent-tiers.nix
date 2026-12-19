@@ -107,7 +107,7 @@
         name = "Stroma";
         options.baseURL = "http://${tailnet.stroma.v4}:${toString common.stromaPort}/v1";
         options.apiKey = "{env:STROMA_API_KEY}";
-        models.${common.stromaModel}.name = "Qwen 3.8 27B";
+        models.${common.stromaModel}.name = common.stromaModels.${common.stromaModel};
       };
       # Last match wins, and attribute names are sorted, so "*" comes first.
       # The egress chain and nono enforce the same; these keep the model

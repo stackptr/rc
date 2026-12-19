@@ -138,10 +138,11 @@ in {
       model = {
         provider = "custom";
         base_url = "http://stroma.note-iwato.ts.net:8000/v1";
-        default = "Qwen3.8-27B-MTPLX-Optimized-Quality";
+        default = "Muse-Glimmer-1.5-30B-oQ4e";
         key_env = "OMLX_API_KEY";
-        # oMLX advertises 128k; a smaller window keeps prefill (~1.1k tok/s)
-        # fast and makes compression kick in earlier.
+        # oMLX advertises the model's full window (1M for Glimmer); a smaller
+        # one keeps prefill (~1k tok/s) fast and makes compression kick in
+        # earlier.
         context_length = 65536;
       };
       timezone = "America/Los_Angeles";
