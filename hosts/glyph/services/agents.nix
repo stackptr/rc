@@ -77,8 +77,7 @@
     '';
 
   common = import ./agents-common.nix;
-  inherit (common) stromaModels;
-  stromaModel = common.trialModel;
+  inherit (common) stromaModel stromaModels;
   stromaURL = "http://stroma.note-iwato.ts.net:${toString common.stromaPort}/v1";
   json = pkgs.formats.json {};
 
@@ -113,7 +112,7 @@
 
     Only when the user asks to be notified (say, when a long task finishes), publish to ntfy, which posts to their Slack: `curl -s -H 'Title: <one line>' -d '<message>' ${ntfyAgentsURL}`. Messages are plain text, so links show as text.
   '';
-  # A shorter prompt helps a 27B model more than it helps Claude.
+  # A shorter prompt helps a 30B local model more than it helps Claude.
   context = pkgs.writeText "AGENTS.md" (profile.agent + githubNote + hostsNote);
   opencodeSettings = json.generate "opencode.json" {
     "$schema" = "https://opencode.ai/config.json";
