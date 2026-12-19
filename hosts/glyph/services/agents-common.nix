@@ -1,8 +1,17 @@
 # Shared by the interactive agents (./agents.nix) and the tier jobs
 # (./agent-tiers.nix).
-{
-  # oMLX on Stroma (hosts/Stroma/omlx.nix)
+let
   stromaModel = "Qwen3.8-27B-MTPLX-Optimized-Quality";
+  trialModel = "Muse-Glimmer-1.5-30B-oQ4e";
+in {
+  # oMLX on Stroma (hosts/Stroma/omlx.nix). The tier jobs run stromaModel.
+  # The interactive agents default to trialModel, which is being evaluated as
+  # its replacement, and can pick either.
+  inherit stromaModel trialModel;
+  stromaModels = {
+    ${stromaModel} = "Qwen 3.8 27B";
+    ${trialModel} = "Muse Glimmer 1.5 30B";
+  };
   stromaPort = 8000;
 
   # systemd sandboxing for every unit that runs agents. Each adds its own

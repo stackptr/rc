@@ -44,6 +44,7 @@
   # All other models from the API provider are deactivated automatically.
   models = {
     "Qwen3.8-27B-MTPLX-Optimized-Quality".name = "Qwen 3.8 27B";
+    "Muse-Glimmer-1.5-30B-oQ4e".name = "Muse Glimmer 1.5 30B";
   };
 
   modelIds = builtins.toJSON (builtins.attrNames models);

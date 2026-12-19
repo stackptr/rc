@@ -77,7 +77,8 @@
     '';
 
   common = import ./agents-common.nix;
-  inherit (common) stromaModel;
+  inherit (common) stromaModels;
+  stromaModel = common.trialModel;
   stromaURL = "http://stroma.note-iwato.ts.net:${toString common.stromaPort}/v1";
   json = pkgs.formats.json {};
 
@@ -133,7 +134,7 @@
       options.baseURL = stromaURL;
       # An oMLX sub-key (age.secrets.omlx-key-opencode below)
       options.apiKey = "{env:STROMA_API_KEY}";
-      models.${stromaModel}.name = "Qwen 3.8 27B";
+      models = lib.mapAttrs (_: name: {inherit name;}) stromaModels;
     };
   };
   piModels = json.generate "models.json" {
@@ -141,12 +142,7 @@
       baseUrl = stromaURL;
       api = "openai-completions";
       apiKey = "$STROMA_API_KEY";
-      models = [
-        {
-          id = stromaModel;
-          name = "Qwen 3.8 27B";
-        }
-      ];
+      models = lib.mapAttrsToList (id: name: {inherit id name;}) stromaModels;
     };
   };
   piSettings = json.generate "settings.json" {
