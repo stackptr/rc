@@ -45,13 +45,18 @@
     group,
     url,
     conditions,
-    description,
+    description ? null,
     interval ? "1m",
     headers ? {},
-  }: {
-    inherit name group url conditions interval headers;
-    alerts = [(alert description)];
-  };
+    client ? {},
+    # Off for checks kept only for their response times
+    alerting ? true,
+  }:
+    {
+      inherit name group url conditions interval headers;
+      alerts = lib.optional alerting (alert description);
+    }
+    // lib.optionalAttrs (client != {}) {inherit client;};
 in {
   age.secrets.gatus-env.file = ./../secrets/gatus-env.age;
 
@@ -158,6 +163,18 @@ in {
             description = "T3 Code on glyph is not answering, so its agents are down";
           })
           (mkEndpoint {
+            name = "transmission";
+            group = "glyph";
+            # Times Transmission's RPC from the LAN; its 409 hands out the
+            # CSRF session ID. Stalls during heavy downloads are expected, so
+            # no alert: this is for comparing with sites/torrents and with
+            # transmission_rpc_duration_seconds, timed on glyph itself.
+            url = "http://${glyph}:9091/transmission/rpc";
+            client.timeout = "60s";
+            conditions = ["[STATUS] == 409"];
+            alerting = false;
+          })
+          (mkEndpoint {
             name = "reachable";
             group = "spore";
             url = "tcp://${spore}:22";
@@ -252,6 +269,21 @@ in {
             url = "https://home.zx.dev/api/";
             conditions = ["[STATUS] == 401"];
             description = "home.zx.dev (Home Assistant) is down or rejecting spore's proxy (400 means Trusted proxies in Settings > System > Network no longer includes 100.64.0.0/10); check home-assistant.service on zeta";
+          })
+          (mkEndpoint {
+            name = "torrents";
+            group = "sites";
+            # spore answers with Pocket ID's redirect before proxying to glyph,
+            # so this times the home connection to spore without the daemon.
+            # When torrents.zx.dev is slow, compare with glyph/transmission:
+            # slow here only means the connection, slow in both the daemon.
+            url = "https://torrents.zx.dev/";
+            client = {
+              timeout = "60s";
+              ignore-redirect = true;
+            };
+            conditions = ["[STATUS] == 302"];
+            alerting = false;
           })
           (mkEndpoint {
             name = "models";
