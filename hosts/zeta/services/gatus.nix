@@ -286,6 +286,17 @@ in {
             alerting = false;
           })
           (mkEndpoint {
+            name = "transmission-rpc";
+            group = "exposure";
+            # Pocket ID's redirect. A 409 is Transmission's own answer, which
+            # hands out the session ID: anyone could control it, as until #959.
+            url = "https://torrents.zx.dev/transmission/rpc";
+            client.ignore-redirect = true;
+            interval = "5m";
+            conditions = ["[STATUS] == 302"];
+            description = "torrents.zx.dev/transmission/rpc answers without Pocket ID sign-in, so anyone can control Transmission. Check that no location in spore's torrents.zx.dev vhost bypasses requireAuth (#959)";
+          })
+          (mkEndpoint {
             name = "models";
             group = "sites";
             # spore proxies / to oMLX's admin UI on Stroma. The UI loads without
