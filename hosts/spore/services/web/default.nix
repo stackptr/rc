@@ -77,7 +77,6 @@
         useACMEHost = "zx.dev";
         requireAuth = true;
         locations."/".proxyPass = "http://glyph.note-iwato.ts.net:9091";
-        locations."~ (/transmission)?/rpc".proxyPass = "http://glyph.note-iwato.ts.net:9091";
       };
       "homekit.zx.dev" = {
         forceSSL = true;
