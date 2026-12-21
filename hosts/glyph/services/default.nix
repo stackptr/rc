@@ -146,13 +146,22 @@
     enable = true;
     sourcePath = "${inputs.self}";
   };
+  services.freshrss-mcp = {
+    enable = true;
+    # Same local endpoint as Hermes's FreshRSS server (./hermes.nix): the
+    # Reader API takes its own token, and FreshRSS has one API password per
+    # user, so both read it from Hermes's secret.
+    url = "http://127.0.0.1:8084";
+    user = config.services.freshrss.defaultUser;
+    environmentFile = config.age.secrets.hermes-freshrss-env.path;
+  };
   # Re-register MCP servers when a local server's unit changes (new binary,
   # flags or environment), so MCPJungle's copy of its tool list stays
   # current. rc-source is left out: its unit changes on every commit, but its
   # tool list doesn't.
   systemd.timers.mcpjungle-register.restartTriggers =
     map (name: config.systemd.units."${name}.service".unit)
-    ["basic-memory" "mcp-nixos" "grafana-mcp" "obsidian-vault-mcp"];
+    ["basic-memory" "mcp-nixos" "grafana-mcp" "obsidian-vault-mcp" "freshrss-mcp"];
   services.mcpjungle = {
     enable = true;
     servers.basic-memory = {
@@ -197,6 +206,10 @@
       # It serves a store path, so writes always fail; read_file is a
       # deprecated alias of read_text_file.
       disabledTools = ["append_file" "copy_file" "create_directory" "edit_file" "move_file" "write_file" "read_file"];
+    };
+    servers.freshrss = {
+      url = "http://127.0.0.1:${toString config.services.freshrss-mcp.port}/mcp";
+      description = "Read my RSS feeds and articles in FreshRSS (read-only)";
     };
     servers.context7 = {
       url = "https://mcp.context7.com/mcp";

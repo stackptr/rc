@@ -52,7 +52,8 @@
   t3Port = 6767;
   # The agents reach MCPJungle only through this proxy, which serves only
   # their tool group: on MCPJungle's own port they'd get every server
-  # (the Obsidian vault included) and its unauthenticated admin API
+  # (the Obsidian vault and FreshRSS included) and its unauthenticated
+  # admin API
   mcpPort = 8099;
   mcpGroupPath = "/v0/groups/agents/mcp";
   mcpURL = "http://127.0.0.1:${toString mcpPort}${mcpGroupPath}";
@@ -349,9 +350,9 @@ in {
   # anything running as this user could connect as the superuser. The socket
   # is hidden from the units; the opencode-out chain rejects TCP to 5432 on
   # any address. It also rejects MCPJungle's port, so the agents use only
-  # their tool group through mcpPort, the Obsidian vault's MCP server,
-  # which listens on loopback where they could otherwise reach it directly,
-  # and ntfy's port, so they publish only to their topic through
+  # their tool group through mcpPort, the Obsidian vault's and FreshRSS's
+  # MCP servers, which listen on loopback where they could otherwise reach
+  # them directly, and ntfy's port, so they publish only to their topic through
   # ntfyAgentsPort.
   networking.firewall.extraCommands = ''
     ip46tables -t mangle -N opencode-in 2>/dev/null || ip46tables -t mangle -F opencode-in
@@ -363,6 +364,7 @@ in {
     ip46tables -A opencode-out -p tcp --dport 5432 -j REJECT
     ip46tables -A opencode-out -p tcp --dport ${toString config.services.mcpjungle.port} -j REJECT
     ip46tables -A opencode-out -p tcp --dport ${toString config.services.obsidian-vault-mcp.port} -j REJECT
+    ip46tables -A opencode-out -p tcp --dport ${toString config.services.freshrss-mcp.port} -j REJECT
     ip46tables -A opencode-out -p tcp --dport ${toString ntfyPort} -j REJECT
     ip46tables -D OUTPUT -m owner --uid-owner ${user} -j opencode-out 2>/dev/null || true
     ip46tables -I OUTPUT -m owner --uid-owner ${user} -j opencode-out
@@ -376,7 +378,8 @@ in {
     ip46tables -X opencode-out 2>/dev/null || true
   '';
 
-  # The agents' MCP tools: every server but the Obsidian vault. Listed rather
+  # The agents' MCP tools: every server but the Obsidian vault and FreshRSS
+  # (feed articles are untrusted third-party text). Listed rather
   # than derived, so a server added later isn't theirs until it's added here.
   services.mcpjungle.groups.agents = {
     description = "Tools for the coding agents";
