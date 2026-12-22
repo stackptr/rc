@@ -20,7 +20,13 @@
       };
     shares = {
       Archive = mkShare "/mnt/archive" "mu" "users";
-      Backup = mkShare "/mnt/backup" "mu" "users" // {"fruit:time machine" = "yes";};
+      Backup =
+        mkShare "/mnt/backup" "mu" "users"
+        // {
+          "fruit:time machine" = "yes";
+          # Shared by every Mac's sparsebundle; other files here don't count
+          "fruit:time machine max size" = "1200G";
+        };
       Documents = mkShare "/mnt/documents" "colleen" "users";
       Media = mkShare "/mnt/media" config.services.jellyfin.user config.services.jellyfin.group;
       Notes = mkShare "/var/lib/basic-memory/basic-memory" "basic-memory" "basic-memory";
