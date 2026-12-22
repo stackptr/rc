@@ -1,5 +1,5 @@
 # Tailnet addresses of the devices glyph lets in to particular services
-# (agents.nix's firewall, db.nix's pg_hba), from `tailscale ip <device>`;
+# (agents.nix's firewall, db.nix's pg_hba, freshrss.nix's trusted proxy), from `tailscale ip <device>`;
 # update them if a device re-registers
 {
   spore = {
