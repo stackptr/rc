@@ -58,7 +58,8 @@
 in {
   imports = [inputs.hermes-agent.nixosModules.default];
 
-  age.secrets.hermes-omlx-env.file = ./../secrets/hermes-omlx-env.age;
+  # oMLX's "hermes" sub-key (lib/omlx-keys.nix)
+  age.secrets.omlx-key-hermes.file = ./../../Stroma/secrets/omlx-keys/hermes.age;
   age.secrets.hermes-slack-env.file = ./../secrets/hermes-slack-env.age;
   age.secrets.hermes-freshrss-env.file = ./../secrets/hermes-freshrss-env.age;
 
@@ -77,7 +78,7 @@ in {
     # Read at activation into $HERMES_HOME/.env. Root-owned is fine:
     # activation runs as root, after agenix.
     environmentFiles = [
-      config.age.secrets.hermes-omlx-env.path # OMLX_API_KEY
+      config.age.secrets.omlx-key-hermes.path # OMLX_API_KEY
       config.age.secrets.hermes-slack-env.path # SLACK_BOT_TOKEN, SLACK_APP_TOKEN
       config.age.secrets.hermes-freshrss-env.path # FRESHRSS_API_PASSWORD
     ];
@@ -137,10 +138,12 @@ in {
       model = {
         provider = "custom";
         base_url = "http://stroma.note-iwato.ts.net:8000/v1";
-        default = "Qwen3.8-27B-MTPLX-Optimized-Quality";
+        # oMLX's alias for its default model (hosts/Stroma/omlx.nix)
+        default = "default";
         key_env = "OMLX_API_KEY";
-        # oMLX advertises 128k; a smaller window keeps prefill (~1.1k tok/s)
-        # fast and makes compression kick in earlier.
+        # oMLX advertises the model's full window (1M for Muse Glimmer 1.5);
+        # a smaller one keeps prefill (~1k tok/s) fast and makes compression
+        # kick in earlier.
         context_length = 65536;
       };
       timezone = "America/Los_Angeles";
@@ -241,7 +244,7 @@ in {
 
   # .env is rewritten at activation, but Hermes reads it only at start.
   systemd.services.hermes-agent.restartTriggers = [
-    config.age.secrets.hermes-omlx-env.file
+    config.age.secrets.omlx-key-hermes.file
     config.age.secrets.hermes-slack-env.file
     config.age.secrets.hermes-freshrss-env.file
   ];

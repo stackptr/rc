@@ -41,6 +41,9 @@
     device = "zdata/documents";
     fsType = "zfs";
   };
+  # The /mnt mounts require this unit, so restarting it on a switch unmounts
+  # them, and services that start before they're remounted fail.
+  systemd.services.zfs-import-zdata.restartIfChanged = false;
 
   users.users.colleen = {
     isSystemUser = true;
@@ -79,7 +82,7 @@
   # User secrets, read by home-manager through osConfig
   age.secrets = {
     aichat-env = {
-      file = ../../home/secrets/aichat-env.age;
+      file = ../Stroma/secrets/omlx-keys/aichat.age;
       owner = username;
     };
     # glyph's SSH client key (keys.clients.glyph) for root on spore and zeta

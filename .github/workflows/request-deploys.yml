@@ -93,7 +93,7 @@ jobs:
           # Every commit, so each host's last deployed one can be evaluated
           fetch-depth: 0
 
-      - uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         if: steps.ci.outputs.candidates != ''
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
@@ -199,7 +199,7 @@ jobs:
     permissions:
       actions: read
     steps:
-      - uses: stackptr/actions/slack-notify@8f86bf2d6b69d2225bee5726b080fc6ce1066bd9 # v1.0.0
+      - uses: stackptr/actions/slack-notify@758feb7876c0cf86a1dfb01cc0dece7ce9a6b170 # v1.2.1
         with:
           token: ${{ secrets.SLACK_BOT_TOKEN }}
           channel: "#alerts"
