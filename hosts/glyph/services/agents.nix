@@ -214,11 +214,14 @@
   providers = [claudeSandboxed opencodeSandboxed piSandboxed];
 
   # The package's wrapper puts its own gh, git and codex first on PATH; its gh
-  # would shadow ghWithToken, so agents would push without the app's token
+  # would shadow ghWithToken, so agents would push without the app's token.
+  # No Chromium: the policy turns off the agents' browser, which couldn't
+  # start under RestrictNamespaces anyway
   t3code = pkgs.t3code.override {
     enableCodex = false;
     enableGitHub = false;
     enableGit = false;
+    browser = null;
   };
   # Read from /etc/t3code/policy.json at every start, from T3 0.1.7; 0.1.6
   # ignores it. T3 refuses to start on a policy it can't fully enforce, so
