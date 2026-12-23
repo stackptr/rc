@@ -3,7 +3,8 @@
   lib,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.programs.codexbar;
 in {
   options.programs.codexbar = {
