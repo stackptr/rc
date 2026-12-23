@@ -17,6 +17,7 @@
     enable = true;
     casks = [
       "legcord"
+      "zoom"
       # The cask is auto_updates; greedy lets Homebrew upgrade it when the
       # homebrew-sill input moves.
       {
@@ -83,10 +84,6 @@
   };
 
   programs.postico = {
-    enable = true;
-  };
-
-  programs.roon = {
     enable = true;
   };
 

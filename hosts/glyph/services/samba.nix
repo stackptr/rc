@@ -74,7 +74,7 @@
         "${pkgs.coreutils}/bin/chown -R ${defaultUsrGrp} archive"
         "${pkgs.coreutils}/bin/chown -R ${defaultUsrGrp} backup"
         "${pkgs.coreutils}/bin/chown -R ${colleenUsrGrp} documents"
-        # N.B.: /mnt/media/Music is used by Roon, not Jellyfin
+        # N.B.: /mnt/media/Music is used by Navidrome, not Jellyfin
         "${pkgs.coreutils}/bin/chown -R ${jellyfinUsrGrp} media/Movies media/TV media/Unsorted media/Video"
         "${pkgs.coreutils}/bin/chown -R ${defaultUsrGrp} media/Music"
         "${pkgs.coreutils}/bin/chown -R ${transmissionUsrGrp} torrents"

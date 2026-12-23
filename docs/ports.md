@@ -20,8 +20,8 @@ An allowed port with nothing listening on it is closed: this lists what the fire
 
 | Protocol | Ports |
 |---|---|
-| TCP | 22, 554, 3689, 4533, 8096, 8920, 53150, 55002, 9100–9200, 9330–9339, 30000–30010 |
-| UDP | 554, 1900, 5353, 7359, 9003, 6001–6002, 5350–5353, 32768–65535 |
+| TCP | 22, 554, 3689, 4533, 8096, 8920, 53150 |
+| UDP | 554, 1900, 5353, 7359, 6001–6002, 5350–5353, 32768–65535 |
 
 On `podman+` only: TCP 53; UDP 53.
 
@@ -63,13 +63,6 @@ ip6tables -A agent-review-out -o lo -p tcp -d ::1 --dport 32768:60999 -j RETURN
 iptables -A agent-review-out -p tcp -d 100.122.26.71 --dport 8000 -j RETURN
 ip46tables -A agent-review-out -j REJECT
 ip46tables -I OUTPUT -m owner --uid-owner agent-review -j agent-review-out
-iptables -A nixos-fw -p tcp --dport 30000:65535 -s 192.168.4.0/24 -j nixos-fw-accept
-iptables -A nixos-fw -p udp --dport 30000:65535 -s 192.168.4.0/24 -j nixos-fw-accept
-iptables -A INPUT -s 224.0.0.0/4 -j ACCEPT
-iptables -A INPUT -d 224.0.0.0/4 -j ACCEPT
-iptables -A INPUT -s 240.0.0.0/5 -j ACCEPT
-iptables -A INPUT -m pkttype --pkt-type multicast -j ACCEPT
-iptables -A INPUT -m pkttype --pkt-type broadcast -j ACCEPT
 ```
 
 **Tailnet**: everything, except what the mangle rules above drop.

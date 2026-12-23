@@ -17,6 +17,7 @@
       "dash"
       "legcord"
       "textual"
+      "zoom"
     ];
   };
 
@@ -62,10 +63,6 @@
   };
 
   programs.postico = {
-    enable = true;
-  };
-
-  programs.roon = {
     enable = true;
   };
 
