@@ -4,7 +4,8 @@
   pkgs,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.programs.scroll-reverser;
 in {
   options.programs.scroll-reverser = {

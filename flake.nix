@@ -1,7 +1,6 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-stable-24-05.url = "github:nixos/nixpkgs/nixos-24.05";
 
     # General
     systems = {
@@ -95,6 +94,11 @@
     # oMLX's own tap (the repo root holds Formula/omlx.rb); Stroma only
     homebrew-omlx = {
       url = "github:jundot/omlx";
+      flake = false;
+    };
+    # Sill's own tap; Stroma only
+    homebrew-sill = {
+      url = "github:Saffsanity/homebrew-sill";
       flake = false;
     };
     llm-profile = {

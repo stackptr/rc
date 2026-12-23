@@ -323,14 +323,16 @@ in {
     })
 
     (mkIf cfg.javascript.enable {
-      home.packages = with pkgs; let
-        nodejs = nodejs_24;
-        yarn = yarn-berry.override {inherit nodejs;};
-      in [
-        jo
-        nodejs
-        yarn
-      ];
+      home.packages =
+        with pkgs;
+        let
+          nodejs = nodejs_24;
+          yarn = yarn-berry.override {inherit nodejs;};
+        in [
+          jo
+          nodejs
+          yarn
+        ];
     })
   ];
 }

@@ -52,7 +52,8 @@
   t3Port = 6767;
   # The agents reach MCPJungle only through this proxy, which serves only
   # their tool group: on MCPJungle's own port they'd get every server
-  # (the Obsidian vault included) and its unauthenticated admin API
+  # (the Obsidian vault and FreshRSS included) and its unauthenticated
+  # admin API
   mcpPort = 8099;
   mcpGroupPath = "/v0/groups/agents/mcp";
   mcpURL = "http://127.0.0.1:${toString mcpPort}${mcpGroupPath}";
@@ -77,7 +78,7 @@
     '';
 
   common = import ./agents-common.nix;
-  inherit (common) stromaModel;
+  inherit (common) stromaModel stromaModels;
   stromaURL = "http://stroma.note-iwato.ts.net:${toString common.stromaPort}/v1";
   json = pkgs.formats.json {};
 
@@ -112,7 +113,7 @@
 
     Only when the user asks to be notified (say, when a long task finishes), publish to ntfy, which posts to their Slack: `curl -s -H 'Title: <one line>' -d '<message>' ${ntfyAgentsURL}`. Messages are plain text, so links show as text.
   '';
-  # A shorter prompt helps a 27B model more than it helps Claude.
+  # A shorter prompt helps a 30B local model more than it helps Claude.
   context = pkgs.writeText "AGENTS.md" (profile.agent + githubNote + hostsNote);
   opencodeSettings = json.generate "opencode.json" {
     "$schema" = "https://opencode.ai/config.json";
@@ -131,9 +132,9 @@
       npm = "@ai-sdk/openai-compatible";
       name = "Stroma";
       options.baseURL = stromaURL;
-      # An oMLX sub-key, from opencode-env.age
+      # An oMLX sub-key (age.secrets.omlx-key-opencode below)
       options.apiKey = "{env:STROMA_API_KEY}";
-      models.${stromaModel}.name = "Qwen 3.8 27B";
+      models = lib.mapAttrs (_: name: {inherit name;}) stromaModels;
     };
   };
   piModels = json.generate "models.json" {
@@ -141,12 +142,7 @@
       baseUrl = stromaURL;
       api = "openai-completions";
       apiKey = "$STROMA_API_KEY";
-      models = [
-        {
-          id = stromaModel;
-          name = "Qwen 3.8 27B";
-        }
-      ];
+      models = lib.mapAttrsToList (id: name: {inherit id name;}) stromaModels;
     };
   };
   piSettings = json.generate "settings.json" {
@@ -311,9 +307,10 @@
     startLimitBurst = 5;
   };
 in {
-  # STROMA_API_KEY
-  age.secrets.opencode-env = {
-    file = ../secrets/opencode-env.age;
+  # STROMA_API_KEY: oMLX's "opencode" sub-key (lib/omlx-keys.nix), which the
+  # agent tiers share
+  age.secrets.omlx-key-opencode = {
+    file = ../../Stroma/secrets/omlx-keys/opencode.age;
     owner = user;
   };
   # CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`, so Claude Code agents
@@ -357,9 +354,9 @@ in {
   # anything running as this user could connect as the superuser. The socket
   # is hidden from the units; the opencode-out chain rejects TCP to 5432 on
   # any address. It also rejects MCPJungle's port, so the agents use only
-  # their tool group through mcpPort, the Obsidian vault's MCP server,
-  # which listens on loopback where they could otherwise reach it directly,
-  # and ntfy's port, so they publish only to their topic through
+  # their tool group through mcpPort, the Obsidian vault's and FreshRSS's
+  # MCP servers, which listen on loopback where they could otherwise reach
+  # them directly, and ntfy's port, so they publish only to their topic through
   # ntfyAgentsPort.
   networking.firewall.extraCommands = ''
     ip46tables -t mangle -N opencode-in 2>/dev/null || ip46tables -t mangle -F opencode-in
@@ -371,6 +368,7 @@ in {
     ip46tables -A opencode-out -p tcp --dport 5432 -j REJECT
     ip46tables -A opencode-out -p tcp --dport ${toString config.services.mcpjungle.port} -j REJECT
     ip46tables -A opencode-out -p tcp --dport ${toString config.services.obsidian-vault-mcp.port} -j REJECT
+    ip46tables -A opencode-out -p tcp --dport ${toString config.services.freshrss-mcp.port} -j REJECT
     ip46tables -A opencode-out -p tcp --dport ${toString ntfyPort} -j REJECT
     ip46tables -D OUTPUT -m owner --uid-owner ${user} -j opencode-out 2>/dev/null || true
     ip46tables -I OUTPUT -m owner --uid-owner ${user} -j opencode-out
@@ -384,11 +382,12 @@ in {
     ip46tables -X opencode-out 2>/dev/null || true
   '';
 
-  # The agents' MCP tools: every server but the Obsidian vault. Listed rather
+  # The agents' MCP tools: every server but the Obsidian vault and FreshRSS
+  # (feed articles are untrusted third-party text). Listed rather
   # than derived, so a server added later isn't theirs until it's added here.
   services.mcpjungle.groups.agents = {
     description = "Tools for the coding agents";
-    includedServers = ["aws-knowledge" "basic-memory" "cloudflare-docs" "context7" "deepwiki" "grafana" "kagi" "mcp-nixos" "rc-source"];
+    includedServers = ["aws-knowledge" "basic-memory" "cloudflare-docs" "context7" "deepwiki" "grafana" "kagi" "mcp-nixos" "rc-source" "serpapi"];
   };
   # Serves only that group's endpoint. proxy_pass names the path, so
   # whatever URI matched, MCPJungle sees this one.
@@ -611,7 +610,7 @@ in {
       hardening
       // {
         ExecStart = "${nonoRun} ${lib.getExe pkgs.opencode} serve --port ${toString opencodePort} --hostname 0.0.0.0";
-        EnvironmentFile = config.age.secrets.opencode-env.path;
+        EnvironmentFile = config.age.secrets.omlx-key-opencode.path;
         StateDirectory = "opencode";
         StateDirectoryMode = "0700";
         WorkingDirectory = workspaces;
@@ -699,7 +698,7 @@ in {
       // {
         ExecStart = "${lib.getExe' t3code "t3"} serve --base-dir ${t3Home} --host 0.0.0.0 --port ${toString t3Port}";
         EnvironmentFile = [
-          config.age.secrets.opencode-env.path
+          config.age.secrets.omlx-key-opencode.path
           config.age.secrets.claude-code-env.path
         ];
         StateDirectory = ["opencode" "t3code"];

@@ -5,7 +5,8 @@
   username,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.programs.chromium;
 in {
   options.programs.chromium = {
