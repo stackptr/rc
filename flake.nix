@@ -61,6 +61,10 @@
       url = "github:NousResearch/hermes-agent/v0.21.7";
       inputs.flake-parts.follows = "flake-parts";
     };
+    nixpkgs-t3code = {
+      url = "github:NixOS/nixpkgs/8c8dde088462caef9919d6aa7cbb4ff7395c211a";
+      flake = false;
+    };
     zx-dev = {
       url = "github:stackptr/zx.dev";
       inputs.nixpkgs.follows = "nixpkgs";
