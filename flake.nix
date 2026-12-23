@@ -61,11 +61,6 @@
       url = "github:NousResearch/hermes-agent/v0.21.7";
       inputs.flake-parts.follows = "flake-parts";
     };
-    # T3 Code 0.1.17 for glyph, ahead of nixos-unstable (0.1.8, which never
-    # renews a session, so every pairing lapses 30 days after it's made).
-    # Only its package expression is used, built against our nixpkgs; the rev
-    # is in the URL so the Update workflow doesn't move it. Drop once
-    # nixos-unstable has 0.1.17 or later.
     nixpkgs-t3code = {
       url = "github:NixOS/nixpkgs/8c8dde088462caef9919d6aa7cbb4ff7395c211a";
       flake = false;

@@ -216,8 +216,8 @@
   # The package's wrapper puts its own gh, git and codex first on PATH; its gh
   # would shadow ghWithToken, so agents would push without the app's token.
   # No Chromium: the policy turns off the agents' browser, which couldn't
-  # start under RestrictNamespaces anyway. From the nixpkgs-t3code input (see
-  # flake.nix) until nixos-unstable has 0.1.17; then back to pkgs.t3code
+  # start under RestrictNamespaces anyway. From the nixpkgs-t3code input until
+  # nixos-unstable has 0.1.17; then back to pkgs.t3code
   t3codePackage = pkgs.callPackage "${inputs.nixpkgs-t3code}/pkgs/by-name/t3/t3code/package.nix" {};
   t3code = t3codePackage.override {
     enableCodex = false;
