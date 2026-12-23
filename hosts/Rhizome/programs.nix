@@ -66,10 +66,6 @@
     enable = true;
   };
 
-  programs.roon = {
-    enable = true;
-  };
-
   programs.ykding.enable = true;
 
   programs.scroll-reverser = {

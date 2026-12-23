@@ -12,7 +12,6 @@
     ./obsidian.nix
     ./popclip.nix
     ./postico.nix
-    ./roon.nix
     ./scroll-reverser.nix
     ./slack.nix
     ./soundsource.nix
