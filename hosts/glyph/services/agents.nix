@@ -298,8 +298,10 @@
   shell = lib.getExe pkgs.bash;
   # procps for ps: T3 reads the process table to stop agents and find the
   # ports their servers listen on. entire for the Claude Code and git hooks
-  # of repos with Entire enabled, which skip silently without it.
-  path = [ghWithToken] ++ (with pkgs; [bash coreutils entire findutils gnugrep gnused git procps]);
+  # of repos with Entire enabled, which skip silently without it. curl for
+  # the ntfy notifications hostsNote describes; the owner rules, not curl's
+  # absence, are what keep agents off loopback services.
+  path = [ghWithToken] ++ (with pkgs; [bash coreutils curl entire findutils gnugrep gnused git procps]);
   # Give up after 5 failed starts in 5 minutes instead of looping, so the
   # "Systemd unit failed" alert fires rather than only the restart one
   startLimit = {
