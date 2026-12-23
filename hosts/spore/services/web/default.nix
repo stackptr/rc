@@ -7,7 +7,9 @@
 }: {
   imports = [
     ./auth.nix
+    ./feishin.nix
     ./irc-proxy.nix
+    ./nginx2root.nix
     ./srv.nix
   ];
 
@@ -17,7 +19,6 @@
     owner = "nginx";
     mode = "400";
   };
-
   services.nginx = {
     enable = true;
     recommendedProxySettings = true;
@@ -76,7 +77,6 @@
         useACMEHost = "zx.dev";
         requireAuth = true;
         locations."/".proxyPass = "http://glyph.note-iwato.ts.net:9091";
-        locations."~ (/transmission)?/rpc".proxyPass = "http://glyph.note-iwato.ts.net:9091";
       };
       "homekit.zx.dev" = {
         forceSSL = true;
@@ -178,11 +178,6 @@
           '';
         };
       };
-      "music.zx.dev" = {
-        forceSSL = true;
-        useACMEHost = "zx.dev";
-        locations."/".proxyPass = "http://glyph.note-iwato.ts.net:4533";
-      };
       "mix.zx.dev" = {
         forceSSL = true;
         useACMEHost = "zx.dev";
@@ -199,6 +194,27 @@
             # Search by Recording uploads clips; AudioMuse enforces its own limit
             client_max_body_size 0;
           '';
+        };
+      };
+      "dupes.zx.dev" = {
+        forceSSL = true;
+        useACMEHost = "zx.dev";
+        # The only gate: Video Duplicate Finder's own auth is off
+        requireAuth = true;
+        locations."/" = {
+          proxyPass = "http://glyph.note-iwato.ts.net:8087";
+          # Blazor Server keeps the UI on a SignalR websocket
+          proxyWebsockets = true;
+        };
+      };
+      "db.zx.dev" = {
+        forceSSL = true;
+        useACMEHost = "zx.dev";
+        # pgAdmin on glyph, which also signs in through Pocket ID
+        requireAuth = true;
+        locations."/" = {
+          proxyPass = "http://glyph.note-iwato.ts.net:5050";
+          proxyWebsockets = true;
         };
       };
       "models.zx.dev" = {
@@ -231,7 +247,7 @@
             proxy_set_header Remote-User $rss_user;
           '';
         };
-        # Reeder authenticates the Google Reader API with FreshRSS's own API
+        # NetNewsWire authenticates the Google Reader API with FreshRSS's own API
         # password and can't do the OIDC redirect, so skip SSO for it alone;
         # the rest of /api/ (Fever, extensions) stays behind Pocket ID.
         # requireAuth only guards locations."/", and nginx picks the longest

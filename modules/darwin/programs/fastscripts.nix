@@ -5,7 +5,8 @@
   nixDarwin,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.programs.fastscripts;
   text = import "${nixDarwin}/modules/lib/write-text.nix" {
     inherit lib;

@@ -42,19 +42,29 @@
 
   # Active models — listed models are enabled with full config.
   # All other models from the API provider are deactivated automatically.
+  # oMLX lists its default model under its alias, `default`
+  # (hosts/Stroma/omlx.nix), not its directory name.
   models = {
+    default.name = "Stroma default";
     "Qwen3.8-27B-MTPLX-Optimized-Quality".name = "Qwen 3.8 27B";
   };
 
   modelIds = builtins.toJSON (builtins.attrNames models);
 in {
   age.secrets.open-webui-env.file = ./../secrets/open-webui-env.age;
+  # OPENAI_API_KEYS: oMLX's "open-webui" sub-key (lib/omlx-keys.nix)
+  age.secrets.omlx-key-open-webui.file = ./../../Stroma/secrets/omlx-keys/open-webui.age;
   age.secrets.open-webui-api-key = {
     file = ./../secrets/open-webui-api-key.age;
     mode = "440";
   };
 
-  systemd.services.open-webui.restartTriggers = [config.age.secrets.open-webui-env.file];
+  # After environmentFile, so the key wins over one left in open-webui-env
+  systemd.services.open-webui.serviceConfig.EnvironmentFile = lib.mkAfter [config.age.secrets.omlx-key-open-webui.path];
+  systemd.services.open-webui.restartTriggers = [
+    config.age.secrets.open-webui-env.file
+    config.age.secrets.omlx-key-open-webui.file
+  ];
 
   # Sync model configuration after open-webui starts
   systemd.timers.open-webui-model-sync = {
@@ -172,14 +182,19 @@ in {
         # ENABLE_OTEL imports opentelemetry.instrumentation.system_metrics,
         # which nixpkgs leaves out of the package's dependencies.
         ++ [pkgs.python3Packages.opentelemetry-instrumentation-system-metrics];
+      # nixpkgs passes "--set FRONTEND_BUILD_DIR <dir>" as one string, which
+      # makeWrapper now rejects; fixed on nixpkgs master by splitting it. Drop
+      # this once nixos-unstable has that fix.
+      makeWrapperArgs = ["--set" "FRONTEND_BUILD_DIR" "${old.passthru.frontend}/share/open-webui"];
     });
     inherit port;
     host = "0.0.0.0";
-    # Also holds the OpenAI-compatible connections (URLs and keys), oMLX on
-    # Stroma among them: http://stroma.note-iwato.ts.net:8000/v1 with an
-    # oMLX sub-key (hosts/Stroma/omlx.nix).
     environmentFile = config.age.secrets.open-webui-env.path;
     environment = {
+      # The one OpenAI-compatible connection: oMLX on Stroma
+      # (hosts/Stroma/omlx.nix), with its key from omlx-key-open-webui. The
+      # lists are positional, so a second connection goes in both.
+      OPENAI_API_BASE_URLS = "http://stroma.note-iwato.ts.net:8000/v1";
       ENABLE_OLLAMA_API = "False";
       ENABLE_SIGNUP = "False";
       ENABLE_PERSISTENT_CONFIG = "False";

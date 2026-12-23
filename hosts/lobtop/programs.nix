@@ -7,9 +7,6 @@
 
   homebrew = {
     enable = true;
-    casks = [
-      "meetingbar"
-    ];
   };
 
   programs.daisydisk = {
@@ -27,6 +24,19 @@
   };
 
   programs.little-snitch = {
+    enable = true;
+  };
+
+  programs.meetingbar = {
+    enable = true;
+    startOnActivation = true;
+  };
+
+  programs.netnewswire = {
+    enable = true;
+  };
+
+  programs.obsidian = {
     enable = true;
   };
 
@@ -50,12 +60,37 @@
     startOnActivation = true;
   };
 
+  programs.slack = {
+    enable = true;
+    installCask = false; # Kandji installs it
+  };
+
   programs.soundsource = {
     enable = true;
     startOnActivation = true;
   };
 
   programs.cmux = {
+    enable = true;
+    enableDefaults = true;
+  };
+
+  programs.codexbar = {
+    enable = true;
+    startOnActivation = true;
+    enableNotifications = true;
+  };
+
+  programs.t3-code = {
+    enable = true;
+    enableDefaults = true;
+  };
+
+  programs.things = {
+    enable = true;
+  };
+
+  programs.zed = {
     enable = true;
     enableDefaults = true;
   };
