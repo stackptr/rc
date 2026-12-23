@@ -56,12 +56,22 @@
           "Hybrid SACD (SACD layer, 2 channels)"
         ];
       };
-      plugins = "musicbrainz discogs edit fetchart info inline";
+      plugins = "musicbrainz discogs edit fetchart info inline permissions";
       per_disc_numbering = true;
       item_fields = {
         multidisc = "1 if disctotal > 1 else 0";
         disc0 = "f\"{disc}\"";
       };
+      # Prefer the release group's art over the matched edition's, and both
+      # over a cover bundled with the download
+      fetchart.sources = [
+        {coverart = "releasegroup";}
+        {coverart = "release";}
+        "filesystem"
+        "itunes"
+        "amazon"
+        "albumart"
+      ];
     };
   };
 

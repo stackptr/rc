@@ -1,8 +1,17 @@
 # Shared by the interactive agents (./agents.nix) and the tier jobs
 # (./agent-tiers.nix).
-{
-  # oMLX on Stroma (hosts/Stroma/omlx.nix)
-  stromaModel = "Qwen3.8-27B-MTPLX-Optimized-Quality";
+let
+  # oMLX's alias for its default model (defaultModel in
+  # hosts/Stroma/omlx.nix), so a model swap there needs no change here.
+  stromaModel = "default";
+in {
+  # oMLX on Stroma. Every agent uses stromaModel; the interactive ones can
+  # also pick Qwen 3.8, the previous default, kept as a fallback.
+  inherit stromaModel;
+  stromaModels = {
+    ${stromaModel} = "Stroma default";
+    "Qwen3.8-27B-MTPLX-Optimized-Quality" = "Qwen 3.8 27B";
+  };
   stromaPort = 8000;
 
   # systemd sandboxing for every unit that runs agents. Each adds its own
@@ -19,7 +28,7 @@
     # Nix; home-manager-opencode.service, which does, is a unit of its own.
     InaccessiblePaths = ["/mnt" "/run/agenix" "/run/agenix.d" "/run/postgresql" "/nix/var/nix/daemon-socket"];
     # Other users' processes and their command lines; the agents still see
-    # their own, which Paseo lists with ps
+    # their own, which T3 lists with ps
     ProtectProc = "invisible";
     PrivateTmp = true;
     PrivateDevices = true;

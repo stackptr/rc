@@ -154,6 +154,19 @@ in {
           ["network-online.target"]
           ++ lib.optionals cfg.issuer.localDatabase ["postgresql.target"];
         requires = lib.optionals cfg.issuer.localDatabase ["postgresql.target"];
+        # Pocket ID exits when it can't reach its database, and the upstream
+        # module's 1s RestartSec spends the default start limit within seconds
+        # of a Postgres restart on glyph.
+        unitConfig.StartLimitIntervalSec = 0;
+        serviceConfig.RestartSec = lib.mkForce 5;
+      };
+
+      # oauth2-proxy exits unless OIDC discovery against the issuer succeeds,
+      # which needs nginx and Pocket ID (and its database) up. At boot that
+      # can take longer than the default start limit allows.
+      systemd.services.oauth2-proxy = {
+        unitConfig.StartLimitIntervalSec = 0;
+        serviceConfig.RestartSec = 5;
       };
 
       services.oauth2-proxy = {

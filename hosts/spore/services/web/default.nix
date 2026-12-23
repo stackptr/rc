@@ -9,6 +9,7 @@
     ./auth.nix
     ./feishin.nix
     ./irc-proxy.nix
+    ./nginx2root.nix
     ./srv.nix
   ];
 
@@ -18,7 +19,6 @@
     owner = "nginx";
     mode = "400";
   };
-
   services.nginx = {
     enable = true;
     recommendedProxySettings = true;
@@ -77,7 +77,6 @@
         useACMEHost = "zx.dev";
         requireAuth = true;
         locations."/".proxyPass = "http://glyph.note-iwato.ts.net:9091";
-        locations."~ (/transmission)?/rpc".proxyPass = "http://glyph.note-iwato.ts.net:9091";
       };
       "homekit.zx.dev" = {
         forceSSL = true;
@@ -134,26 +133,6 @@
         locations."/" = {
           proxyPass = "http://glyph.note-iwato.ts.net:8890";
           proxyWebsockets = true;
-        };
-      };
-      "agents.zx.dev" = {
-        forceSSL = true;
-        useACMEHost = "zx.dev";
-        # Paseo on glyph, which also requires its own password
-        requireAuth = true;
-        # For Gatus: glyph only accepts Paseo's port from spore. requireAuth
-        # only guards locations."/", so this exact match skips Pocket ID.
-        locations."= /api/health".proxyPass = "http://glyph.note-iwato.ts.net:6767";
-        locations."/" = {
-          proxyPass = "http://glyph.note-iwato.ts.net:6767";
-          proxyWebsockets = true;
-          extraConfig = ''
-            # Agent output streams over a WebSocket for the whole session
-            proxy_buffering off;
-            proxy_read_timeout 3600s;
-            proxy_send_timeout 3600s;
-            client_max_body_size 100m;
-          '';
         };
       };
       "cache.zx.dev" = {
@@ -215,6 +194,17 @@
             # Search by Recording uploads clips; AudioMuse enforces its own limit
             client_max_body_size 0;
           '';
+        };
+      };
+      "dupes.zx.dev" = {
+        forceSSL = true;
+        useACMEHost = "zx.dev";
+        # The only gate: Video Duplicate Finder's own auth is off
+        requireAuth = true;
+        locations."/" = {
+          proxyPass = "http://glyph.note-iwato.ts.net:8087";
+          # Blazor Server keeps the UI on a SignalR websocket
+          proxyWebsockets = true;
         };
       };
       "db.zx.dev" = {
