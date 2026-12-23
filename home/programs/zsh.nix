@@ -57,6 +57,8 @@
         unset _prompt_mode
       }
 
+      alias pm=prompt_minimal pf=prompt_full
+
       _prompt_auto_width () {
         if [[ $_prompt_mode == minimal || ( -z $_prompt_mode && ( "$TERM" == "linux" || $COLUMNS -lt 100 ) ) ]]; then
           export STARSHIP_CONFIG=''${XDG_CONFIG_HOME:-$HOME/.config}/starship-minimal.toml
@@ -65,6 +67,15 @@
         fi
       }
       precmd_functions+=(_prompt_auto_width)
+
+      # Ctrl-X p: pin the other prompt and redraw it without running a command.
+      _prompt_toggle () {
+        if [[ -n $STARSHIP_CONFIG ]]; then prompt_full; else prompt_minimal; fi
+        _prompt_auto_width
+        zle reset-prompt
+      }
+      zle -N _prompt_toggle
+      bindkey '^Xp' _prompt_toggle
 
       if command -v nix-your-shell > /dev/null; then
         nix-your-shell zsh | source /dev/stdin

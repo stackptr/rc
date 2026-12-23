@@ -3,7 +3,8 @@
   lib,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.programs.netnewswire;
 in {
   options.programs.netnewswire = {

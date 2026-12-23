@@ -1,11 +1,11 @@
 {
   config,
   inputs,
-  lib,
   pkgs,
   ...
 }: {
   imports = [
+    ./agent-tiers.nix
     ./agents.nix
     ./alloy.nix
     ./attic.nix
@@ -15,7 +15,9 @@
     ./dns.nix
     ./filebrowser.nix
     ./freshrss.nix
+    ./github-actions-log.nix
     ./grafana.nix
+    ./hermes.nix
     ./jellyfin.nix
     ./loki.nix
     ./navidrome.nix
@@ -28,6 +30,7 @@
     ./samba.nix
     ./webdav.nix
     ./torrents.nix
+    ./vdf.nix
   ];
   users.groups.media = {};
   users.users.mu.extraGroups = ["media"];
@@ -79,16 +82,21 @@
     extraSetFlags = ["--ssh=false"];
   };
 
-  age.secrets.obsidian-auth-token = {
-    file = ./../secrets/obsidian-auth-token.age;
-    mode = "400";
-    owner = "obsidian";
-    group = "obsidian";
-  };
+  age.secrets.obsidian-auth-token.file = ./../secrets/obsidian-auth-token.age;
+
+  # A deploy key with write access to stackptr/vault; read by systemd as root
+  # (LoadCredential), so it keeps the default owner
+  age.secrets.vault-deploy-key.file = ./../secrets/vault-deploy-key.age;
 
   rc.obsidian-sync = {
     enable = true;
     authTokenFile = config.age.secrets.obsidian-auth-token.path;
+    mode = "bidirectional";
+    git = {
+      enable = true;
+      remote = "git@github.com:stackptr/vault.git";
+      sshKeyFile = config.age.secrets.vault-deploy-key.path;
+    };
   };
 
   age.secrets.kagi-api-key = {
@@ -98,6 +106,11 @@
 
   age.secrets.context7-api-key = {
     file = ./../secrets/context7-api-key.age;
+    mode = "440";
+  };
+
+  age.secrets.serpapi-api-key = {
+    file = ./../secrets/serpapi-api-key.age;
     mode = "440";
   };
 
@@ -111,15 +124,13 @@
   services.basic-memory.enable = true;
   rc.backup = {
     enable = true;
-    paths =
-      [
-        config.services.postgresqlBackup.location
-        config.services.freshrss.dataDir
-        "/var/lib/basic-memory"
-        "/var/lib/open-webui"
-        "/var/lib/roon-server/backup"
-      ]
-      ++ lib.optional config.rc.obsidian-sync.enable config.rc.obsidian-sync.vaultPath;
+    paths = [
+      config.services.postgresqlBackup.location
+      config.services.freshrss.dataDir
+      "/var/lib/basic-memory"
+      "/var/lib/open-webui"
+      "/var/lib/roon-server/backup"
+    ];
   };
   services.mcp-nixos.enable = true;
   services.grafana-mcp = {
@@ -135,13 +146,22 @@
     enable = true;
     sourcePath = "${inputs.self}";
   };
+  services.freshrss-mcp = {
+    enable = true;
+    # Same local endpoint as Hermes's FreshRSS server (./hermes.nix): the
+    # Reader API takes its own token, and FreshRSS has one API password per
+    # user, so both read it from Hermes's secret.
+    url = "http://127.0.0.1:8084";
+    user = config.services.freshrss.defaultUser;
+    environmentFile = config.age.secrets.hermes-freshrss-env.path;
+  };
   # Re-register MCP servers when a local server's unit changes (new binary,
   # flags or environment), so MCPJungle's copy of its tool list stays
   # current. rc-source is left out: its unit changes on every commit, but its
   # tool list doesn't.
   systemd.timers.mcpjungle-register.restartTriggers =
     map (name: config.systemd.units."${name}.service".unit)
-    ["basic-memory" "mcp-nixos" "grafana-mcp" "obsidian-vault-mcp"];
+    ["basic-memory" "mcp-nixos" "grafana-mcp" "obsidian-vault-mcp" "freshrss-mcp"];
   services.mcpjungle = {
     enable = true;
     servers.basic-memory = {
@@ -159,20 +179,37 @@
       headers.Authorization = "Bearer $KAGI_API_KEY";
       environmentFile = config.age.secrets.kagi-api-key.path;
     };
+    servers.serpapi = {
+      # SerpApi's hosted server; it takes the API key as a bearer token.
+      url = "https://mcp.serpapi.com/mcp";
+      description = "SerpApi search engines, including Amazon search (engine=amazon) and product details (engine=amazon_product)";
+      headers.Authorization = "Bearer $SERPAPI_API_KEY";
+      environmentFile = config.age.secrets.serpapi-api-key.path;
+      # Only search: extract duplicates kagi's page extraction, and
+      # search_table and search_dashboard are UI variants of search for MCP
+      # Apps hosts.
+      disabledTools = ["extract" "search_table" "search_dashboard"];
+    };
     servers.grafana = {
       url = "http://127.0.0.1:8095/mcp";
       description = "Grafana dashboards, Loki logs, and Prometheus metrics";
     };
     servers.obsidian-vault = {
       url = "http://127.0.0.1:8097/mcp";
-      description = "Read and write files in the Obsidian vault";
+      description = "Read files in the Obsidian vault (read-only)";
+      # read_file is a deprecated alias of read_text_file
+      disabledTools = ["append_file" "copy_file" "create_directory" "edit_file" "move_file" "write_file" "read_file"];
     };
     servers.rc-source = {
       url = "http://127.0.0.1:8098/mcp";
       description = "Read-only source of my NixOS and nix-darwin configuration (github.com/stackptr/rc), as last deployed on glyph. Use it for questions about how my machines and services are set up.";
       # It serves a store path, so writes always fail; read_file is a
       # deprecated alias of read_text_file.
-      disabledTools = ["create_directory" "edit_file" "move_file" "write_file" "read_file"];
+      disabledTools = ["append_file" "copy_file" "create_directory" "edit_file" "move_file" "write_file" "read_file"];
+    };
+    servers.freshrss = {
+      url = "http://127.0.0.1:${toString config.services.freshrss-mcp.port}/mcp";
+      description = "Read my RSS feeds and articles in FreshRSS (read-only)";
     };
     servers.context7 = {
       url = "https://mcp.context7.com/mcp";

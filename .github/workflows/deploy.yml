@@ -5,10 +5,13 @@ run-name: >-
 on:
   # spore faces the internet, so it shouldn't wait on a manual deploy for
   # security fixes: deploy main to it daily, a few hours after the Update
-  # workflow's PR usually merges. Skipped when CI's spore build hasn't passed
-  # on main or spore already runs main.
+  # workflow's PR usually merges (about 13:00 UTC), at 09:00 PST / 10:00
+  # PDT, when I'm likely around to see what it posts to #updates. Skipped
+  # when CI's spore build hasn't passed on main or spore already runs main.
   schedule:
-    - cron: "0 15 * * *"
+    - cron: "0 17 * * *"
+  # By hand, or from Request deploys after CI passes on main, for each host
+  # whose system changed; spore only for a push of mine (request-deploys.yml)
   workflow_dispatch:
     inputs:
       glyph:
@@ -81,6 +84,41 @@ jobs:
           fi
           echo "matrix={\"include\":$include}" >> "$GITHUB_OUTPUT"
 
+  # A newer deploy of a host replaces an older one still waiting for my
+  # approval: cancel older runs whose waiting deploys are all for hosts this
+  # run deploys too. Rejecting takes a required reviewer (me); cancelling has
+  # the same effect. A run with a deploy in progress is left alone, and this
+  # run's deploy queues behind it in the host's concurrency group. Every
+  # request deploys main's head, so the newer run carries the older's changes.
+  supersede:
+    needs: plan
+    if: needs.plan.outputs.matrix != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel superseded runs
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MATRIX: ${{ needs.plan.outputs.matrix }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          hosts=$(jq -c '[.include[].host]' <<< "$MATRIX")
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?status=waiting&per_page=50" \
+            --jq '.workflow_runs[].id')
+          for id in $runs; do
+            (( id < RUN_ID )) || continue
+            jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" --jq '.jobs')
+            waiting=$(jq -c '[.[] | select(.status == "waiting") | .name | capture("^deploy \\((?<h>[^,]+),").h]' <<< "$jobs")
+            deploying=$(jq '[.[] | select(.status == "in_progress" and (.name | startswith("deploy (")))] | length' <<< "$jobs")
+            if [[ $deploying == 0 ]] && jq -e --argjson new "$hosts" \
+              'length > 0 and all(.[]; . as $h | $new | index($h) != null)' <<< "$waiting" > /dev/null; then
+              echo "::notice::Cancelling run $id: this run supersedes its waiting deploys of $(jq -r 'join(", ")' <<< "$waiting")"
+              gh run cancel "$id" -R "$GITHUB_REPOSITORY"
+            fi
+          done
+
   deploy:
     needs: plan
     if: needs.plan.outputs.matrix != ''
@@ -97,7 +135,7 @@ jobs:
 
       # The cache is public, so deploys substitute from it without a token
       # (and never push to it).
-      - uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
           extra_nix_config: |
@@ -110,7 +148,7 @@ jobs:
       # tailscale-key-expiry warns 14 days ahead. statedir holds the tailnet
       # key authority state the lock needs.
       - name: Connect to Tailscale
-        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
           authkey: ${{ secrets.TS_AUTHKEY }}
           statedir: ${{ runner.temp }}/tailscale
@@ -195,7 +233,7 @@ jobs:
     permissions:
       actions: read
     steps:
-      - uses: stackptr/actions/slack-notify@8f86bf2d6b69d2225bee5726b080fc6ce1066bd9 # v1.0.0
+      - uses: stackptr/actions/slack-notify@758feb7876c0cf86a1dfb01cc0dece7ce9a6b170 # v1.2.1
         with:
           token: ${{ secrets.SLACK_BOT_TOKEN }}
           channel: "#alerts"

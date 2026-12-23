@@ -31,8 +31,6 @@ Extra rules (`networking.firewall.extraCommands`):
 iptables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 8890 -s 100.89.150.33 -j RETURN
 ip6tables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 8890 -s fd7a:115c:a1e0::a033:9621 -j RETURN
 ip46tables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 8890 -j DROP
-iptables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 6767 -s 100.89.150.33 -j RETURN
-ip6tables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 6767 -s fd7a:115c:a1e0::a033:9621 -j RETURN
 iptables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 6767 -s 100.71.241.100 -j RETURN
 ip6tables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 6767 -s fd7a:115c:a1e0::1c33:f165 -j RETURN
 iptables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 6767 -s 100.74.6.1 -j RETURN
@@ -41,10 +39,30 @@ iptables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 6767 -s 100.122.2
 ip6tables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 6767 -s fd7a:115c:a1e0::1133:1a48 -j RETURN
 iptables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 6767 -s 100.89.6.21 -j RETURN
 ip6tables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 6767 -s fd7a:115c:a1e0::7a33:615 -j RETURN
+iptables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 6767 -s 100.91.192.21 -j RETURN
+ip6tables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 6767 -s fd7a:115c:a1e0::8233:c016 -j RETURN
+iptables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 6767 -s 100.100.142.9 -j RETURN
+ip6tables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 6767 -s fd7a:115c:a1e0::d33:8e09 -j RETURN
 ip46tables -t mangle -A opencode-in -i tailscale0 -p tcp --dport 6767 -j DROP
 ip46tables -t mangle -I INPUT -j opencode-in
 ip46tables -A opencode-out -p tcp --dport 5432 -j REJECT
+ip46tables -A opencode-out -p tcp --dport 8090 -j REJECT
+ip46tables -A opencode-out -p tcp --dport 8097 -j REJECT
+ip46tables -A opencode-out -p tcp --dport 8089 -j REJECT
+ip46tables -A opencode-out -p tcp --dport 2586 -j REJECT
 ip46tables -I OUTPUT -m owner --uid-owner opencode -j opencode-out
+iptables -A agent-observe-out -o lo -p tcp -d 127.0.0.1 --dport 8093 -j RETURN
+iptables -A agent-observe-out -o lo -p tcp -d 127.0.0.1 --dport 32768:60999 -j RETURN
+ip6tables -A agent-observe-out -o lo -p tcp -d ::1 --dport 32768:60999 -j RETURN
+iptables -A agent-observe-out -p tcp -d 100.122.26.71 --dport 8000 -j RETURN
+ip46tables -A agent-observe-out -j REJECT
+ip46tables -I OUTPUT -m owner --uid-owner agent-observe -j agent-observe-out
+iptables -A agent-review-out -o lo -p tcp -d 127.0.0.1 --dport 8094 -j RETURN
+iptables -A agent-review-out -o lo -p tcp -d 127.0.0.1 --dport 32768:60999 -j RETURN
+ip6tables -A agent-review-out -o lo -p tcp -d ::1 --dport 32768:60999 -j RETURN
+iptables -A agent-review-out -p tcp -d 100.122.26.71 --dport 8000 -j RETURN
+ip46tables -A agent-review-out -j REJECT
+ip46tables -I OUTPUT -m owner --uid-owner agent-review -j agent-review-out
 iptables -A nixos-fw -p tcp --dport 30000:65535 -s 192.168.4.0/24 -j nixos-fw-accept
 iptables -A nixos-fw -p udp --dport 30000:65535 -s 192.168.4.0/24 -j nixos-fw-accept
 iptables -A INPUT -s 224.0.0.0/4 -j ACCEPT
@@ -94,6 +112,6 @@ No inbound port forwards, so reachable only from the LAN they're on and the tail
 
 | Host | Firewall | Stealth mode | Block all incoming |
 |---|---|---|---|
-| Rhizome | unmanaged | unmanaged | unmanaged |
+| Rhizome | on | on | unmanaged |
 | Stroma | unmanaged | unmanaged | unmanaged |
 | lobtop | unmanaged | unmanaged | unmanaged |

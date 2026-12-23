@@ -1,7 +1,14 @@
-{username, ...}: {
+{
+  config,
+  keys,
+  username,
+  ...
+}: {
   imports = [
-    ./dock.nix
+    ./claude-warm.nix
     ./hardware.nix
+    ./managed-device.nix
+    ./power.nix
     ./programs.nix
   ];
 
@@ -12,12 +19,18 @@
     system = true;
   };
 
-  # Work's Cloudflare Gateway intercepts TLS (e.g. cache.zx.dev) with this CA.
-  # MDM trusts it in the keychain, but the Nix daemon and nixpkgs' curl and git
-  # read /etc/ssl/certs/ca-certificates.crt instead. Expires 2029-12-11; if IT
-  # rotates it, re-export with
-  # `security find-certificate -c "Gateway CA - Cloudflare Managed G2" -p /Library/Keychains/System.keychain`.
-  security.pki.certificateFiles = [./cloudflare-gateway-ca.pem];
+  # Remote Login, for SSH through Stroma (modules/home/ssh.nix): only the
+  # YubiKeys and the other Macs' Secure Enclave keys.
+  services.openssh = {
+    enable = true;
+    extraConfig = ''
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+    '';
+  };
+  users.users.${config.system.primaryUser}.openssh.authorizedKeys.keys =
+    map (k: "verify-required ${k}") keys.yubikeys
+    ++ builtins.attrValues keys.secureEnclave;
 
   # A user secret, read by home-manager through osConfig. Decrypted at boot
   # with sshd's host key (hosts/lobtop/key.pub).
