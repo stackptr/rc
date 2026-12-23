@@ -10,10 +10,10 @@
   # sshd rejects a signature from these keys unless the YubiKey checked the
   # FIDO2 PIN, not just a touch.
   yubikeys = map (k: "verify-required ${k}") keys.yubikeys;
-  people = yubikeys ++ builtins.attrValues keys.secureEnclave;
+  people = yubikeys ++ builtins.attrValues keys.secureEnclave ++ builtins.attrValues keys.phones;
 in {
-  # People log in only with the YubiKeys or a Mac's Secure Enclave key
-  # (Touch ID). Unattended access is root only:
+  # People log in only with the YubiKeys, a Mac's Secure Enclave key or an
+  # iPhone's Rootshell key (Touch ID). Unattended access is root only:
   # CI's deploy key everywhere, and glyph's client key on spore and zeta
   # (glyph already signs every host's binary cache, so it adds no reach;
   # nothing gets into glyph unattended).
@@ -30,6 +30,12 @@ in {
     PasswordAuthentication = false;
     KbdInteractiveAuthentication = false;
   };
+
+  # Only the keys declared above: sshd otherwise also reads
+  # ~/.ssh/authorized_keys, which Nix doesn't manage. spore's root had one
+  # left over from install, still trusting glyph's host key after rc
+  # dropped it.
+  services.openssh.authorizedKeysInHomedir = false;
 
   security.pam.sshAgentAuth.authorizedKeysFiles = lib.mkForce ["/etc/ssh/authorized_keys.d/%u"];
 }

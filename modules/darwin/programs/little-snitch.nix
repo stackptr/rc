@@ -4,7 +4,8 @@
   pkgs,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.programs.little-snitch;
 in {
   options.programs.little-snitch = {
