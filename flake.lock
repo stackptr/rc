@@ -481,9 +481,7 @@
     },
     "nix-homebrew": {
       "inputs": {
-        "brew-src": [
-          "brew-src"
-        ]
+        "brew-src": "brew-src"
       },
       "locked": {
         "lastModified": 1795755327,
@@ -689,7 +687,6 @@
       "inputs": {
         "agenix": "agenix",
         "attic": "attic",
-        "brew-src": "brew-src",
         "deploy-rs": "deploy-rs",
         "direnv-instant": "direnv-instant",
         "disko": "disko",
