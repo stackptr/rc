@@ -2123,7 +2123,7 @@
       },
       "title": "Tokens per second",
       "type": "timeseries",
-      "description": "",
+      "description": "Throughput across all requests, from oMLX's counters.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -2184,7 +2184,7 @@
       "id": 39,
       "gridPos": {
         "h": 8,
-        "w": "Throughput across all requests, from oMLX's counters.",
+        "w": 12,
         "x": 12,
         "y": 69
       }
