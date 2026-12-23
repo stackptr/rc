@@ -1,7 +1,6 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-stable-24-05.url = "github:nixos/nixpkgs/nixos-24.05";
 
     # General
     systems = {
@@ -75,6 +74,14 @@
     };
     nix-homebrew = {
       url = "github:zhaofengli/nix-homebrew";
+      inputs.brew-src.follows = "brew-src";
+    };
+    # Ahead of nix-homebrew's pin (7.0.11): homebrew-core's bottle blocks use
+    # manifest_sha256 since brew 7.0.14, and older brew can't read them. Drop
+    # this once nix-homebrew pins 7.0.14 or later (#901).
+    brew-src = {
+      url = "github:Homebrew/brew/7.0.15";
+      flake = false;
     };
     homebrew-core = {
       url = "github:homebrew/homebrew-core";
@@ -89,8 +96,17 @@
       url = "github:jundot/omlx";
       flake = false;
     };
+    # Sill's own tap; Stroma only
+    homebrew-sill = {
+      url = "github:Saffsanity/homebrew-sill";
+      flake = false;
+    };
     llm-profile = {
       url = "github:stackptr/llm-profile";
+      flake = false;
+    };
+    zed-nova-theme = {
+      url = "github:stackptr/zed-nova-theme";
       flake = false;
     };
   };

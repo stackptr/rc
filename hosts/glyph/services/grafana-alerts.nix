@@ -159,6 +159,14 @@ _: let
       summary = "{{ $labels.name }} on {{ $labels.instance }} has not triggered in over 26h";
     })
     (mkRule {
+      uid = "reboot-required";
+      title = "Reboot required";
+      # modules/nixos/reboot-required.nix; the series is absent when the
+      # booted kernel is current
+      expr = "(time() - nixos_reboot_required_since_seconds) / 86400 > 7";
+      summary = "{{ $labels.instance }} has run an older kernel than its active system for {{ printf \"%.0f\" $values.A.Value }} days; reboot it";
+    })
+    (mkRule {
       uid = "systemd-unit-restarting";
       title = "Systemd unit restart loop";
       # Restart= keeps a crash-looping unit out of the failed state, so the
@@ -247,20 +255,21 @@ _: let
 
   # One rule per host so the alert names the silent host. `or vector(0)`
   # keeps the series present when a host sends nothing at all.
-  logRules = map (host:
-    mkRule {
-      uid = "log-ingest-${host}";
-      title = "Log ingestion stalled (${host})";
-      datasourceUid = loki;
-      expr = ''sum(count_over_time({host="${host}"}[30m])) or vector(0)'';
-      evaluator = {
-        type = "lt";
-        params = [1];
-      };
-      summary = "Loki has received no logs from ${host} in 30m; check alloy.service on ${host}";
-      noDataState = "Alerting";
-    })
-  logHosts;
+  logRules =
+    map (host:
+      mkRule {
+        uid = "log-ingest-${host}";
+        title = "Log ingestion stalled (${host})";
+        datasourceUid = loki;
+        expr = ''sum(count_over_time({host="${host}"}[30m])) or vector(0)'';
+        evaluator = {
+          type = "lt";
+          params = [1];
+        };
+        summary = "Loki has received no logs from ${host} in 30m; check alloy.service on ${host}";
+        noDataState = "Alerting";
+      })
+    logHosts;
 
   # Health of the pipeline itself, from Alloy's and Grafana's own metrics.
   pipelineRules = [
@@ -347,6 +356,23 @@ _: let
     })
   ];
 
+  vaultRules = [
+    (mkRule {
+      uid = "obsidian-sync-stuck";
+      title = "Obsidian Sync stuck";
+      # One restart by the watchdog is routine; a second within 30m means
+      # restarting didn't get ob syncing again
+      datasourceUid = loki;
+      expr = ''sum(count_over_time({host="glyph", unit="obsidian-sync-watchdog.service"} |= "restarting" [30m]))'';
+      evaluator = {
+        type = "gt";
+        params = [1];
+      };
+      summary = "obsidian-sync-watchdog restarted obsidian-sync {{ printf \"%.0f\" $values.A.Value }} times in 30m and it still isn't syncing; check {unit=\"obsidian-sync.service\"} in Loki";
+      for = "0s";
+    })
+  ];
+
   mkGroup = name: rules: {
     orgId = 1;
     inherit name rules;
@@ -362,6 +388,7 @@ in {
       (mkGroup "telemetry" (logRules ++ datasourceRules ++ pipelineRules))
       (mkGroup "web" webRules)
       (mkGroup "mcp" mcpRules)
+      (mkGroup "vault" vaultRules)
     ];
   };
 }

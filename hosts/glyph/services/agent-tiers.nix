@@ -1,4 +1,4 @@
-# Capability tiers for unattended agent jobs. Paseo (./agents.nix) runs
+# Capability tiers for unattended agent jobs. T3 Code (./agents.nix) runs
 # every agent as one user, `opencode`, with the write tier's access: GitHub
 # pushes, the agents' MCP group, the network. Jobs that need less run as a
 # tier's own user instead, each with its own home, nono profile, MCP group
@@ -8,10 +8,9 @@
 #   rc-source.
 # - review: PR review. rc-source; the dispatcher passes the diff in.
 #
-# They don't run under Paseo: Paseo starts every agent as its own user and
-# can't switch, so a tier would need a daemon of its own (user, port,
-# password, firewall exception), only to show unattended runs nobody
-# watches. Jobs run as transient systemd units through `agent-run <tier>
+# They don't run under T3: T3 starts every agent as its own user and can't
+# switch, so a tier would need a server of its own (user, port, pairing,
+# firewall exception), only to show unattended runs nobody watches. Jobs run as transient systemd units through `agent-run <tier>
 # <command>` instead, e.g. `agent-run observe opencode run --standalone
 # "<prompt>"`, and the dispatcher (#740) keeps the record of each run.
 {
@@ -108,7 +107,7 @@
         name = "Stroma";
         options.baseURL = "http://${tailnet.stroma.v4}:${toString common.stromaPort}/v1";
         options.apiKey = "{env:STROMA_API_KEY}";
-        models.${common.stromaModel}.name = "Qwen 3.8 27B";
+        models.${common.stromaModel}.name = common.stromaModels.${common.stromaModel};
       };
       # Last match wins, and attribute names are sorted, so "*" comes first.
       # The egress chain and nono enforce the same; these keep the model
@@ -157,7 +156,7 @@
       // {
         ReadWritePaths = [home];
         # STROMA_API_KEY; systemd reads it as root before switching user
-        EnvironmentFile = config.age.secrets.opencode-env.path;
+        EnvironmentFile = config.age.secrets.omlx-key-opencode.path;
         WorkingDirectory = "/tmp";
       };
     propertyValue = value:
@@ -222,73 +221,76 @@
     esac
   '';
 in {
-  users.users = lib.mapAttrs' (_: cfg:
-    lib.nameValuePair cfg.user {
-      isSystemUser = true;
-      group = cfg.user;
-      inherit (cfg) home;
-    })
-  cfgs;
+  users.users =
+    lib.mapAttrs' (_: cfg:
+      lib.nameValuePair cfg.user {
+        isSystemUser = true;
+        group = cfg.user;
+        inherit (cfg) home;
+      })
+    cfgs;
   users.groups = lib.mapAttrs' (_: cfg: lib.nameValuePair cfg.user {}) cfgs;
 
   systemd.tmpfiles.settings.agent-tiers = lib.mkMerge (lib.mapAttrsToList (_: cfg: let
-    dir = {
-      d = {
-        inherit (cfg) user;
-        group = cfg.user;
-        mode = "0700";
+      dir = {
+        d = {
+          inherit (cfg) user;
+          group = cfg.user;
+          mode = "0700";
+        };
       };
-    };
-  in
-    lib.genAttrs [
-      cfg.home
-      "${cfg.home}/.config"
-      "${cfg.home}/.config/nono"
-      "${cfg.home}/.config/nono/profiles"
-      # Granted by the nono profile, so they have to exist first
-      "${cfg.home}/.config/opencode"
-      "${cfg.home}/.local"
-      "${cfg.home}/.local/share"
-      "${cfg.home}/.local/share/opencode"
-      "${cfg.home}/.local/state"
-      "${cfg.home}/.local/state/opencode"
-    ] (_: dir)
-    // {"${cfg.home}/.config/nono/profiles/${cfg.user}.json"."L+".argument = "${cfg.nonoProfile}";})
-  cfgs);
+    in
+      lib.genAttrs [
+        cfg.home
+        "${cfg.home}/.config"
+        "${cfg.home}/.config/nono"
+        "${cfg.home}/.config/nono/profiles"
+        # Granted by the nono profile, so they have to exist first
+        "${cfg.home}/.config/opencode"
+        "${cfg.home}/.local"
+        "${cfg.home}/.local/share"
+        "${cfg.home}/.local/share/opencode"
+        "${cfg.home}/.local/state"
+        "${cfg.home}/.local/state/opencode"
+      ] (_: dir)
+      // {"${cfg.home}/.config/nono/profiles/${cfg.user}.json"."L+".argument = "${cfg.nonoProfile}";})
+    cfgs);
 
   networking.firewall.extraCommands = lib.concatMapStrings (cfg: cfg.firewall) (lib.attrValues cfgs);
   networking.firewall.extraStopCommands = lib.concatMapStrings (cfg: cfg.firewallStop) (lib.attrValues cfgs);
 
   # A group per tier, served to it by a loopback proxy as ./agents.nix does
   # for the write tier's
-  services.mcpjungle.groups = lib.mapAttrs' (name: cfg:
-    lib.nameValuePair cfg.group {
-      inherit (tiers.${name}) description;
-      includedTools = tiers.${name}.tools;
-    })
-  cfgs;
-  services.nginx = {
-    enable = true;
-    virtualHosts = lib.mapAttrs' (name: cfg:
-      lib.nameValuePair "mcp-${cfg.user}" {
-        listen = [
-          {
-            addr = "127.0.0.1";
-            port = tiers.${name}.mcpPort;
-          }
-        ];
-        locations."= ${cfg.mcpPath}" = {
-          proxyPass = "http://127.0.0.1:${toString mcpjunglePort}${cfg.mcpPath}";
-          extraConfig = ''
-            proxy_http_version 1.1;
-            proxy_set_header Connection "";
-            proxy_buffering off;
-            proxy_read_timeout 1h;
-          '';
-        };
-        locations."/".return = "404";
+  services.mcpjungle.groups =
+    lib.mapAttrs' (name: cfg:
+      lib.nameValuePair cfg.group {
+        inherit (tiers.${name}) description;
+        includedTools = tiers.${name}.tools;
       })
     cfgs;
+  services.nginx = {
+    enable = true;
+    virtualHosts =
+      lib.mapAttrs' (name: cfg:
+        lib.nameValuePair "mcp-${cfg.user}" {
+          listen = [
+            {
+              addr = "127.0.0.1";
+              port = tiers.${name}.mcpPort;
+            }
+          ];
+          locations."= ${cfg.mcpPath}" = {
+            proxyPass = "http://127.0.0.1:${toString mcpjunglePort}${cfg.mcpPath}";
+            extraConfig = ''
+              proxy_http_version 1.1;
+              proxy_set_header Connection "";
+              proxy_buffering off;
+              proxy_read_timeout 1h;
+            '';
+          };
+          locations."/".return = "404";
+        })
+      cfgs;
   };
 
   environment.systemPackages = [agentRun];
