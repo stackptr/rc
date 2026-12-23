@@ -1,7 +1,6 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-stable-24-05.url = "github:nixos/nixpkgs/nixos-24.05";
 
     # General
     systems = {
@@ -29,6 +28,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixos-hardware.url = "github:NixOS/nixos-hardware";
+    direnv-instant = {
+      url = "github:Mic92/direnv-instant";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+    };
 
     # Deployment
     deploy-rs = {
@@ -42,14 +46,20 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     golink = {
-      # Pinned to last commit compatible with go 1.26.5 (nixpkgs); next commit bumped to 1.26.6
-      # Unpin when nixpkgs reaches go 1.26.6 — tracked in https://github.com/stackptr/rc/issues/536
-      url = "github:tailscale/golink/52e1fd108b6362c7269fc834f854146b21a3bfc7";
+      url = "github:tailscale/golink";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.systems.follows = "systems";
     };
     attic = {
       url = "github:zhaofengli/attic";
+    };
+    # Pinned to a release tag: main moves several times a day and the Update
+    # workflow would follow it. Bump the tag by hand. nixpkgs is not followed:
+    # Hermes picks its Python from its own lock (pm/lock.json) and refuses a
+    # nixpkgs without that version, and upstream builds only against its own.
+    hermes-agent = {
+      url = "github:NousResearch/hermes-agent/v0.21.7";
+      inputs.flake-parts.follows = "flake-parts";
     };
     zx-dev = {
       url = "github:stackptr/zx.dev";
@@ -64,6 +74,14 @@
     };
     nix-homebrew = {
       url = "github:zhaofengli/nix-homebrew";
+      inputs.brew-src.follows = "brew-src";
+    };
+    # Ahead of nix-homebrew's pin (7.0.11): homebrew-core's bottle blocks use
+    # manifest_sha256 since brew 7.0.14, and older brew can't read them. Drop
+    # this once nix-homebrew pins 7.0.14 or later (#901).
+    brew-src = {
+      url = "github:Homebrew/brew/7.0.15";
+      flake = false;
     };
     homebrew-core = {
       url = "github:homebrew/homebrew-core";
@@ -73,8 +91,22 @@
       url = "github:homebrew/homebrew-cask";
       flake = false;
     };
+    # oMLX's own tap (the repo root holds Formula/omlx.rb); Stroma only
+    homebrew-omlx = {
+      url = "github:jundot/omlx";
+      flake = false;
+    };
+    # Sill's own tap; Stroma only
+    homebrew-sill = {
+      url = "github:Saffsanity/homebrew-sill";
+      flake = false;
+    };
     llm-profile = {
       url = "github:stackptr/llm-profile";
+      flake = false;
+    };
+    zed-nova-theme = {
+      url = "github:stackptr/zed-nova-theme";
       flake = false;
     };
   };
@@ -175,14 +207,10 @@
           (system: deployLib: deployLib.deployChecks inputs.self.deploy)
           inputs.deploy-rs.lib;
 
+        # The binary cache is set per host in modules/base/nix-config.nix
+        # (glyph reads it locally), and in the CI workflows.
         nixConfig = {
           experimental-features = ["nix-command" "flakes"];
-          extra-substituters = [
-            "https://cache.zx.dev/main"
-          ];
-          extra-trusted-public-keys = [
-            "main:mu0jkxdJTGWC3djDSEQb3rvZgqlhA8WVMulcTo5IW6c="
-          ];
         };
       };
 
@@ -210,12 +238,16 @@
             packages =
               [
                 inputs'.agenix.packages.default
+                pkgs.age-plugin-yubikey
                 pkgs.just
               ]
               ++ config.pre-commit.settings.enabledPackages;
             shellHook = ''
               ${config.pre-commit.shellHook}
-              entire enable -y --agent claude-code 2>/dev/null || true
+              # Settings are tracked; only (re)install when Entire's git hooks are missing.
+              if ! grep -qs entire "$(git rev-parse --git-path hooks 2>/dev/null)/prepare-commit-msg"; then
+                entire enable -y --agent claude-code >/dev/null 2>&1 || true
+              fi
             '';
           };
         };

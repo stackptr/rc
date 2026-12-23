@@ -1,40 +1,35 @@
 name: Update flake inputs
 
+# Updates flake.lock daily, or on demand for selected inputs, as the
+# teleotrope app, and merges the PR once the required checks pass.
+#
+# The job is stackptr/actions's reusable update-flake.yml, shared by every
+# repo whose flake teleotrope updates. It reads teleotrope's credentials from
+# this repo's main-only `update` environment.
 on:
   schedule:
     - cron: "10 5 * * *"
   workflow_dispatch:
+    inputs:
+      inputs:
+        description: Flake inputs to update, separated by spaces or commas (blank updates all)
+        type: string
+        default: ""
+
+# The reusable job's token gets no more than this
+permissions:
+  contents: read
+  # Waiting on the PR's checks
+  checks: read
+  pull-requests: read
 
 jobs:
   update:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: cachix/install-nix-action@v31
-      - name: Setup git identity
-        run: |
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git config --global user.name "github-actions[bot]"
-      - name: Update
-        run: nix flake update --commit-lock-file
-      - name: Get update details
-        id: update-details
-        run: |
-          body=$(git log -1 --pretty=%B)
-          echo "body<<EOF" >> "$GITHUB_OUTPUT"
-          echo "$body" >> "$GITHUB_OUTPUT"
-          echo "EOF" >> "$GITHUB_OUTPUT"
-
-      - uses: peter-evans/create-pull-request@v7
-        id: create-pr
-        with:
-          branch: gh/update-flake
-          title: "chore: update flake inputs"
-          body: ${{ steps.update-details.outputs.body }}
-          # Use a PAT so that Workflows run on the created PR
-          token: ${{ secrets.CREATE_PR_TOKEN }}
-      - if: ${{ steps.create-pr.outputs.pull-request-number }}
-        name: Enable auto-merge after requirements met
-        run: gh pr merge --squash --auto "${{ steps.create-pr.outputs.pull-request-number }}"
-        env:
-          GH_TOKEN: ${{ secrets.CREATE_PR_TOKEN }}
+    uses: stackptr/actions/.github/workflows/update-flake.yml@758feb7876c0cf86a1dfb01cc0dece7ce9a6b170 # v1.2.1
+    with:
+      flake-inputs: ${{ inputs.inputs }}
+    # A reusable workflow's `secrets` holds only what the caller passes, even
+    # for a job that declares an environment: without this, the `update`
+    # environment's UPDATER_PRIVATE_KEY arrives empty. It also passes any
+    # repository-level secrets, of which rc has none.
+    secrets: inherit

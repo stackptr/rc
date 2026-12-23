@@ -6,12 +6,26 @@
 }: let
   cfg = config.services.grafana-mcp;
 
+  # Read-only: alert rules and dashboards are provisioned from the flake, so
+  # agents only need to query. The other categories need Grafana Cloud
+  # products (OnCall, Incident, Asserts) or a Pyroscope datasource that
+  # doesn't exist here. mcp-grafana exits on an unknown flag, so drop any
+  # flag a release removes (2.x removed Sift and `--disable-sift`).
+  grafanaArgs = [
+    "--disable-write"
+    "--disable-oncall"
+    "--disable-incident"
+    "--disable-asserts"
+    "--disable-pyroscope"
+  ];
+
   startScript = pkgs.writeShellScript "grafana-mcp-start" ''
     exec ${lib.getExe pkgs.mcp-proxy} \
       --host ${cfg.host} \
       --port ${toString cfg.port} \
       --transport streamablehttp \
-      -- ${lib.getExe pkgs.mcp-grafana}
+      --pass-environment \
+      -- ${lib.getExe pkgs.mcp-grafana} ${lib.escapeShellArgs grafanaArgs}
   '';
 in {
   options.services.grafana-mcp = {
@@ -59,6 +73,8 @@ in {
       environment = {
         HOME = "/var/lib/grafana-mcp";
         GRAFANA_URL = cfg.grafanaUrl;
+        # 2.x reports anonymous usage statistics to Grafana Labs by default
+        GRAFANA_USAGE_STATS = "disabled";
       };
 
       serviceConfig = {

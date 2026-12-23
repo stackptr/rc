@@ -2,13 +2,22 @@
   imports = [
     ./chromium.nix
     ./cmux.nix
+    ./codexbar.nix
     ./daisydisk.nix
     ./fastscripts.nix
     ./iina.nix
     ./little-snitch.nix
+    ./meetingbar.nix
+    ./netnewswire.nix
+    ./obsidian.nix
     ./popclip.nix
     ./postico.nix
     ./scroll-reverser.nix
+    ./slack.nix
     ./soundsource.nix
+    ./t3-code.nix
+    ./things.nix
+    ./ykding.nix
+    ./zed.nix
   ];
 }

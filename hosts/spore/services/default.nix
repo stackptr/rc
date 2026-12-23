@@ -1,7 +1,6 @@
 {config, ...}: {
   imports = [
     ./alloy.nix
-    ./grafana.nix
     ./homepage-dashboard.nix
     ./mastodon.nix
     ./web
@@ -24,10 +23,6 @@
     enable = true;
     port = 9113;
     scrapeUri = "http://127.0.0.1:9080/nginx_status";
-  };
-
-  services.glances = {
-    inherit (config.services.homepage-dashboard) enable;
   };
 
   services.golink = {

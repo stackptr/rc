@@ -1,15 +1,16 @@
 inputs @ {
   self,
   nixpkgs,
-  nixpkgs-stable-24-05,
   agenix,
   home-manager,
   nix-darwin,
   nix-homebrew,
+  brew-src,
   homebrew-core,
   homebrew-cask,
   llm-profile,
   nix-index-database,
+  direnv-instant,
   zx-dev,
   attic,
   disko,
@@ -27,7 +28,6 @@ inputs @ {
     showBatteryStatus,
     lightweight ? false,
   }: let
-    pkgs-stable-24-05 = import nixpkgs-stable-24-05 {inherit system;};
     hostHomePath = ./../hosts/${configDir}/home.nix;
     hostHomeConfig =
       if builtins.pathExists hostHomePath
@@ -40,14 +40,14 @@ inputs @ {
       imports =
         [
           nix-index-database.homeModules.nix-index
-          agenix.homeManagerModules.default
+          direnv-instant.homeModules.direnv-instant
           ./../modules/home
           ./../home
         ]
         ++ nixpkgs.lib.optionals (hostHomeConfig != null) [hostHomeConfig];
     };
     home-manager.extraSpecialArgs = {
-      inherit hostname lightweight llm-profile pkgs-stable-24-05 showBatteryStatus;
+      inherit hostname lightweight llm-profile showBatteryStatus;
     };
   };
 
@@ -62,7 +62,6 @@ inputs @ {
       inherit system;
       specialArgs = {
         inherit inputs keys username hostname;
-        pkgs-stable-24-05 = import nixpkgs-stable-24-05 {inherit system;};
       };
       modules = [
         {environment.systemPackages = [agenix.packages.${system}.default];}
@@ -97,7 +96,6 @@ inputs @ {
       inherit system;
       specialArgs = {
         inherit inputs self keys username hostname;
-        pkgs-stable-24-05 = import nixpkgs-stable-24-05 {inherit system;};
         nixDarwin = nix-darwin;
       };
       modules = [
@@ -105,6 +103,7 @@ inputs @ {
         ./../modules/base
         ./../modules/darwin
         ./../hosts/${configDir}
+        agenix.darwinModules.default
         home-manager.darwinModules.home-manager
         (mkHomeManager {
           inherit username hostname system lightweight configDir;
@@ -115,6 +114,15 @@ inputs @ {
             enable = true;
             enableRosetta = false;
             user = username;
+            # nix-homebrew labels brew with its own pin's version, not the override's
+            package = let
+              version = (builtins.fromJSON (builtins.readFile ./../flake.lock)).nodes.brew-src.original.ref;
+            in
+              brew-src
+              // {
+                name = "brew-${version}";
+                inherit version;
+              };
             taps = {
               "homebrew/homebrew-core" = homebrew-core;
               "homebrew/homebrew-cask" = homebrew-cask;

@@ -4,7 +4,8 @@
   pkgs,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.rc.darwin.defaults;
 in {
   options.rc.darwin.defaults = {
@@ -30,6 +31,32 @@ in {
         upgrade = true;
       };
       taps = builtins.attrNames config.nix-homebrew.taps; # See: zhaofengli/nix-homebrew#5
+      # N.B.: Cleanup uninstalls every App Store app not listed here, however it
+      # was installed (Homebrew/brew#22450)
+      # TestFlight betas (ID 0 in `mas list`) are skipped, so they can stay manual
+      # installs.
+      masApps = {
+        "Copilot" = 1447330651;
+        "Folder Quick Look" = 6753110395;
+        "GoodLinks" = 1474335294;
+        "Hand Mirror" = 1502839586;
+        "Kagi for Safari" = 1622835804;
+        "Litterbox" = 6805719216;
+        "Mapper" = 1589391989;
+        "Mela" = 1568924476;
+        "Noir" = 1592917505;
+        "Numbers" = 361304891;
+        "Obsidian Web Clipper" = 6720708363;
+        "Pages" = 361309726;
+        "Paku" = 1534130193;
+        "Parcel" = 375589283;
+        "Pixea" = 1507782672;
+        "Play" = 1596506190;
+        "TestFlight" = 899247664;
+        "Timery" = 1425368544;
+        "Tot" = 1491071483;
+        "wBlock" = 6746388723;
+      };
     };
 
     programs.fastscripts = mkIf cfg.fastscripts {
@@ -82,6 +109,26 @@ in {
         show-recents = false;
         static-only = false;
         magnification = true;
+        tilesize = 42;
+        largesize = 86;
+        persistent-apps =
+          [
+            "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app"
+            "/System/Applications/Mail.app"
+          ]
+          ++ optional config.programs.zed.enable "/Applications/Zed.app"
+          ++ optional config.programs.cmux.enable "/Applications/cmux.app"
+          ++ optional config.programs.t3-code.enable "/Applications/T3 Code (Beta).app"
+          ++ optional config.programs.netnewswire.enable "/Applications/NetNewsWire.app"
+          ++ [
+            "/Applications/NaviBeat.app" # TestFlight beta, installed by hand
+            "/System/Applications/Calendar.app"
+            "/System/Applications/Reminders.app"
+          ]
+          ++ optional config.programs.obsidian.enable "/Applications/Obsidian.app"
+          ++ optional config.programs.things.enable "/Applications/Things3.app"
+          ++ ["/System/Applications/Messages.app"]
+          ++ optional config.programs.slack.enable "/Applications/Slack.app";
 
         # Disable hot corners
         wvous-tl-corner = 1;

@@ -1,32 +1,15 @@
 {
-  config,
-  llm-profile,
+  osConfig,
   pkgs,
   ...
 }: {
   home.packages = [pkgs.mktorrent pkgs.obsidian-headless];
 
-  programs.opencode = {
-    enable = true;
-    enableMcpIntegration = true;
-    web.enable = true;
-    web.extraArgs = ["--port" "8890" "--hostname" "0.0.0.0"];
-    context = builtins.readFile "${llm-profile}/README.md";
-    settings = {
-      model = "anthropic/claude-opus-4-6";
-      small_model = "anthropic/claude-haiku-4-5";
-      enabled_providers = ["anthropic"];
-      autoupdate = false;
-      share = "disabled";
-      plugin = ["${pkgs.opencode-claude-auth}/lib/node_modules/opencode-claude-auth"];
-    };
-  };
-
-  systemd.user.services.opencode-web.Service.EnvironmentFile =
-    config.age.secrets.opencode-env.path;
-
-  age.secrets.opencode-env = {
-    file = ../../home/secrets/opencode-env.age;
+  # `just switch-remote spore` and the tailnet-lockout tunnel log in to spore
+  # and zeta as root with glyph's client key, decrypted by agenix at boot.
+  programs.ssh.matchBlocks."spore zeta *.note-iwato.ts.net" = {
+    identityFile = osConfig.age.secrets.ssh-client-key.path;
+    identitiesOnly = true;
   };
 
   programs.beets = {
@@ -73,12 +56,22 @@
           "Hybrid SACD (SACD layer, 2 channels)"
         ];
       };
-      plugins = "musicbrainz discogs edit fetchart info inline";
+      plugins = "musicbrainz discogs edit fetchart info inline permissions";
       per_disc_numbering = true;
       item_fields = {
         multidisc = "1 if disctotal > 1 else 0";
         disc0 = "f\"{disc}\"";
       };
+      # Prefer the release group's art over the matched edition's, and both
+      # over a cover bundled with the download
+      fetchart.sources = [
+        {coverart = "releasegroup";}
+        {coverart = "release";}
+        "filesystem"
+        "itunes"
+        "amazon"
+        "albumart"
+      ];
     };
   };
 

@@ -5,38 +5,33 @@ on:
   push:
     branches: main
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  eval:
+  lint:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - uses: cachix/install-nix-action@v31
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       with:
         github_access_token: ${{ secrets.GITHUB_TOKEN }}
-    - name: Check all configurations evaluate
+    # The flake's formatter runs every pre-commit hook (alejandra, statix,
+    # nil) on all files, and fails if a hook fails or rewrites a file.
+    - name: Check formatting and lints
       run: |
-        eval_host() {
-          local host="$1"
-          local expr="$2"
-          local rc=0
-          echo "Evaluating $host..."
-          stderr=$(nix eval "$expr" 2>&1 >/dev/null) || rc=$?
-          if [ -n "$stderr" ]; then
-            echo "$stderr"
-            if echo "$stderr" | grep -q "evaluation warning:"; then
-              encoded=$(printf '%s' "$stderr" | python3 -c "import sys; print(sys.stdin.read().replace('%','%25').replace('\n','%0A').replace('\r','%0D'))")
-              echo "::warning title=Evaluation warnings ($host)::${encoded}"
-            fi
-          fi
-          return $rc
-        }
-        for host in glyph spore zeta; do
-          eval_host "$host" ".#nixosConfigurations.$host.config.system.build.toplevel.drvPath"
-        done
-        eval_host "Rhizome" ".#darwinConfigurations.Rhizome.system.drvPath"
+        if ! nix fmt; then
+          git --no-pager diff
+          exit 1
+        fi
 
+  # The NixOS hosts, one job each. The macOS hosts are in eval-darwin and
+  # build-darwin below.
   build:
-    needs: eval
     strategy:
       fail-fast: false
       matrix:
@@ -44,9 +39,6 @@ jobs:
           - host: glyph
             system: x86_64-linux
             runner: ubuntu-latest
-          - host: Rhizome
-            system: aarch64-darwin
-            runner: macos-latest
           - host: spore
             system: x86_64-linux
             runner: ubuntu-latest
@@ -54,99 +46,159 @@ jobs:
             system: aarch64-linux
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
+    # Builds of main run in the main-only `attic` environment, which holds
+    # ATTIC_TOKEN. Branch and PR builds get no environment (an empty name
+    # means none), so they can't reach it.
+    environment: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'attic' || '' }}
     steps:
-    - uses: actions/checkout@v4
-    - uses: cachix/install-nix-action@v31
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       with:
         github_access_token: ${{ secrets.GITHUB_TOKEN }}
         extra_nix_config: |
           extra-substituters = https://cache.zx.dev/main
           extra-trusted-public-keys = main:mu0jkxdJTGWC3djDSEQb3rvZgqlhA8WVMulcTo5IW6c=
-    - name: Configure Attic cache
+    - name: Evaluate system configuration
+      id: eval
+      env:
+        HOST: ${{ matrix.host }}
       run: |
-        nix profile install --inputs-from . attic#attic-client --fallback
-        attic login rc https://cache.zx.dev ${{ secrets.ATTIC_TOKEN }}
-        attic use rc:main
+        rc=0
+        drv=$(nix eval --raw ".#nixosConfigurations.$HOST.config.system.build.toplevel.drvPath" 2>eval.log) || rc=$?
+        cat eval.log
+        if grep -q "evaluation warning:" eval.log; then
+          encoded=$(python3 -c "import sys; print(sys.stdin.read().replace('%','%25').replace('\n','%0A').replace('\r','%0D'))" < eval.log)
+          echo "::warning title=Evaluation warnings ($HOST)::${encoded}"
+        fi
+        echo "drv=$drv" >> "$GITHUB_OUTPUT"
+        exit $rc
     - name: Allow unprivileged user namespaces (needed by bubblewrap-based FHS builds)
       if: runner.os == 'Linux'
       run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
     - name: Build system configuration
-      run: |
-        if [ "${{ matrix.system }}" = "aarch64-darwin" ]; then
-          nix build .#darwinConfigurations.${{ matrix.host }}.system
-        else
-          nix build .#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel
-        fi
+      env:
+        DRV: ${{ steps.eval.outputs.drv }}
+      run: nix build "$DRV^*"
+    # Only main gets ATTIC_TOKEN (from the `attic` environment), and only
+    # after everything is built: branch
+    # and PR builds read the public cache through extra-substituters above,
+    # and no branch code (a lock file pointing attic elsewhere, or an
+    # unsandboxed derivation on the macOS runners) runs with the token
+    # around. The client comes from a fixed rev, not the flake's lock, so a
+    # lock change can't swap it either; bump it by hand.
     - name: Push to Attic
       if: github.ref == 'refs/heads/main'
-      run: |
-        attic push rc:main ./result
-        attic push rc:main $(which attic)
-        nix build .#devShells.${{ matrix.system }}.default -o ./result-devshell
-        attic push rc:main ./result-devshell
-    - name: Prepare Slack context
-      if: failure()
-      id: slack-context
       env:
-        EVENT_NAME: ${{ github.event_name }}
-        SHA: ${{ github.sha }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
-        PR_TITLE: ${{ github.event.pull_request.title }}
-        PR_URL: ${{ github.event.pull_request.html_url }}
-        COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
-        COMMIT_URL: ${{ github.event.head_commit.url }}
+        ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
       run: |
-        echo "short_sha=${SHA:0:7}" >> $GITHUB_OUTPUT
-        if [ "$EVENT_NAME" = "pull_request" ]; then
-          echo "trigger=PR <${PR_URL}|#${PR_NUMBER}: ${PR_TITLE}>" >> $GITHUB_OUTPUT
-        else
-          FIRST_LINE=$(printf '%s' "$COMMIT_MESSAGE" | head -1)
-          echo "trigger=push <${COMMIT_URL}|${FIRST_LINE}>" >> $GITHUB_OUTPUT
-        fi
-    - name: Notify Slack on failure
-      if: failure()
-      uses: slackapi/slack-github-action@v2
+        nix build .#devShells.${{ matrix.system }}.default -o ./result-devshell
+        nix profile install github:zhaofengli/attic/7a19204df10d606c5070e6bb72615c3461900c05#attic-client --fallback
+        attic login rc https://cache.zx.dev "$ATTIC_TOKEN"
+        attic push rc:main ./result
+        attic push rc:main "$(which attic)"
+        attic push rc:main ./result-devshell
+
+  # macOS runners can take many minutes to pick up a job, so PRs check the
+  # darwin hosts by evaluating them on Linux, which catches most of what a
+  # config change breaks. They're built on macOS only on main and for PRs
+  # that change flake.lock (teleotrope merges those once CI passes, and
+  # input bumps are what break builds that evaluate) or this workflow. Both
+  # jobs are required checks; a skipped build-darwin counts as passing.
+  eval-darwin:
+    name: eval (darwin)
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.changes.outputs.build }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        webhook: ${{ secrets.SLACK_WEBHOOK_UPDATES_CI }}
-        webhook-type: incoming-webhook
-        payload-templating: true
-        payload: |
-          {
-            "attachments": [
-              {
-                "color": "#CC0000",
-                "blocks": [
-                  {
-                    "type": "header",
-                    "text": {
-                      "type": "plain_text",
-                      "text": ":x: CI build failed",
-                      "emoji": true
-                    }
-                  },
-                  {
-                    "type": "section",
-                    "fields": [
-                      {
-                        "type": "mrkdwn",
-                        "text": "*Host*\n${{ matrix.host }}"
-                      },
-                      {
-                        "type": "mrkdwn",
-                        "text": "*Trigger*\n${{ steps.slack-context.outputs.trigger }}"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "context",
-                    "elements": [
-                      {
-                        "type": "mrkdwn",
-                        "text": "<${{ github.server_url }}/${{ github.repository }}|${{ github.repository }}> · <${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}|${{ steps.slack-context.outputs.short_sha }}> · <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View run>"
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
+        # A PR checks out its merge commit; its first parent is the base
+        fetch-depth: 2
+    - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      with:
+        github_access_token: ${{ secrets.GITHUB_TOKEN }}
+    # No import-from-derivation, which would need an aarch64-darwin builder
+    # here: an evaluation that needs one fails instead of trying to build.
+    - name: Evaluate system configurations
+      run: |
+        rc=0
+        for host in Rhizome Stroma lobtop; do
+          nix eval --raw --option allow-import-from-derivation false \
+            ".#darwinConfigurations.$host.system.drvPath" 2>eval.log || rc=1
+          echo
+          cat eval.log
+          if grep -q "evaluation warning:" eval.log; then
+            encoded=$(python3 -c "import sys; print(sys.stdin.read().replace('%','%25').replace('\n','%0A').replace('\r','%0D'))" < eval.log)
+            echo "::warning title=Evaluation warnings ($host)::${encoded}"
+          fi
+        done
+        exit $rc
+    # Here rather than in a job of its own: if this failed, build-darwin
+    # would be skipped, which passes, but this job's failure still blocks.
+    - name: Decide whether to build
+      id: changes
+      run: |
+        if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+          build=true
+        elif git diff --quiet HEAD^1 HEAD -- flake.lock .github/workflows/ci.yml; then
+          build=false
+          echo "::notice::Not building the darwin hosts: neither flake.lock nor ci.yml changed"
+        else
+          build=true
+        fi
+        echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  # One job for all three, so a run waits for one macOS runner, and the
+  # second and third builds reuse most of the first's closure.
+  build-darwin:
+    name: build (darwin)
+    needs: eval-darwin
+    if: needs.eval-darwin.outputs.build == 'true'
+    runs-on: macos-latest
+    # As in build: only main's builds get the `attic` environment
+    environment: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'attic' || '' }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      with:
+        github_access_token: ${{ secrets.GITHUB_TOKEN }}
+        extra_nix_config: |
+          extra-substituters = https://cache.zx.dev/main
+          extra-trusted-public-keys = main:mu0jkxdJTGWC3djDSEQb3rvZgqlhA8WVMulcTo5IW6c=
+    # Links result, result-1 and result-2
+    - name: Build system configurations
+      run: |
+        nix build \
+          .#darwinConfigurations.Rhizome.system \
+          .#darwinConfigurations.Stroma.system \
+          .#darwinConfigurations.lobtop.system
+    # As in build's step of the same name
+    - name: Push to Attic
+      if: github.ref == 'refs/heads/main'
+      env:
+        ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
+      run: |
+        nix build .#devShells.aarch64-darwin.default -o ./result-devshell
+        nix profile install github:zhaofengli/attic/7a19204df10d606c5070e6bb72615c3461900c05#attic-client --fallback
+        attic login rc https://cache.zx.dev "$ATTIC_TOKEN"
+        attic push rc:main ./result ./result-1 ./result-2
+        attic push rc:main "$(which attic)"
+        attic push rc:main ./result-devshell
+
+  # One Slack message per failed run on main, naming every failed job. The
+  # token is in the main-only `notify` environment, so PR runs can't post;
+  # their failures show on the PR.
+  notify:
+    needs: [lint, build, eval-darwin, build-darwin]
+    if: failure() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: notify
+    permissions:
+      actions: read
+    steps:
+    - uses: stackptr/actions/slack-notify@758feb7876c0cf86a1dfb01cc0dece7ce9a6b170 # v1.2.1
+      with:
+        token: ${{ secrets.SLACK_BOT_TOKEN }}
+        channel: "#alerts"
+        status: failure
+        failed-jobs: true

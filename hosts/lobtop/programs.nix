@@ -7,12 +7,6 @@
 
   homebrew = {
     enable = true;
-    casks = [
-      "meetingbar"
-    ];
-    # N.B.: Removed entries in `masApps` require manual uninstallation
-    masApps = {
-    };
   };
 
   programs.daisydisk = {
@@ -33,6 +27,19 @@
     enable = true;
   };
 
+  programs.meetingbar = {
+    enable = true;
+    startOnActivation = true;
+  };
+
+  programs.netnewswire = {
+    enable = true;
+  };
+
+  programs.obsidian = {
+    enable = true;
+  };
+
   programs.popclip = {
     enable = true;
     startOnActivation = true;
@@ -42,9 +49,16 @@
     enable = true;
   };
 
+  programs.ykding.enable = true;
+
   programs.scroll-reverser = {
     enable = true;
     startOnActivation = true;
+  };
+
+  programs.slack = {
+    enable = true;
+    installCask = false; # Kandji installs it
   };
 
   programs.soundsource = {
@@ -53,6 +67,26 @@
   };
 
   programs.cmux = {
+    enable = true;
+    enableDefaults = true;
+  };
+
+  programs.codexbar = {
+    enable = true;
+    startOnActivation = true;
+    enableNotifications = true;
+  };
+
+  programs.t3-code = {
+    enable = true;
+    enableDefaults = true;
+  };
+
+  programs.things = {
+    enable = true;
+  };
+
+  programs.zed = {
     enable = true;
     enableDefaults = true;
   };

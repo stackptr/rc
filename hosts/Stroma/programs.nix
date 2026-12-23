@@ -1,37 +1,29 @@
 {
   config,
+  inputs,
   pkgs,
   ...
 }: {
   environment.systemPackages = with pkgs; [
     m-cli
     mas
+    secretive
     the-unarchiver
   ];
+
+  nix-homebrew.taps."saffsanity/homebrew-sill" = inputs.homebrew-sill;
 
   homebrew = {
     enable = true;
     casks = [
       "legcord"
+      # The cask is auto_updates; greedy lets Homebrew upgrade it when the
+      # homebrew-sill input moves.
+      {
+        name = "saffsanity/sill/sill";
+        greedy = true;
+      }
     ];
-    # N.B.: Removed entries in `masApps` require manual uninstallation
-    masApps = {
-      "Copilot" = 1447330651;
-      "Folder Quick Look" = 6753110395;
-      "GoodLinks" = 1474335294;
-      "Hand Mirror" = 1502839586;
-      "Infuse" = 1136220934;
-      "Mapper" = 1589391989;
-      "Mela" = 1568924476;
-      "Noir" = 1592917505;
-      "Paku" = 1534130193;
-      "Parcel" = 375589283;
-      "Pixea" = 1507782672;
-      "Play" = 1596506190;
-      "Reeder" = 1529448980;
-      "Timery" = 1425368544;
-      "Things" = 904280696;
-    };
   };
 
   programs.chromium = {
@@ -47,6 +39,11 @@
   programs.cmux = {
     enable = true;
     enableDefaults = true;
+  };
+
+  programs.codexbar = {
+    enable = true;
+    startOnActivation = true;
   };
 
   programs.daisydisk = {
@@ -67,6 +64,19 @@
     enable = true;
   };
 
+  programs.meetingbar = {
+    enable = true;
+    startOnActivation = true;
+  };
+
+  programs.netnewswire = {
+    enable = true;
+  };
+
+  programs.obsidian = {
+    enable = true;
+  };
+
   programs.popclip = {
     enable = true;
     startOnActivation = true;
@@ -76,13 +86,33 @@
     enable = true;
   };
 
+  programs.ykding.enable = true;
+
   programs.scroll-reverser = {
     enable = true;
     startOnActivation = true;
   };
 
+  programs.slack = {
+    enable = true;
+  };
+
   programs.soundsource = {
     enable = true;
     startOnActivation = true;
+  };
+
+  programs.t3-code = {
+    enable = true;
+    enableDefaults = true;
+  };
+
+  programs.things = {
+    enable = true;
+  };
+
+  programs.zed = {
+    enable = true;
+    enableDefaults = true;
   };
 }

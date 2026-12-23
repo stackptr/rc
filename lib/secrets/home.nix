@@ -1,6 +1,4 @@
-let
-  keys = with (import ../keys.nix); [home Rhizome];
-in {
-  "home/secrets/aichat-env.age".publicKeys = keys;
-  "home/secrets/opencode-env.age".publicKeys = keys;
-}
+# User secrets shared by several hosts. Each host decrypts them with its own
+# host key and gives them to its user (owner = username). Currently none:
+# aichat's oMLX sub-key is in ./default.nix with the others.
+{}
