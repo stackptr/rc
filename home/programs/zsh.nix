@@ -43,22 +43,39 @@
         unset HISTFILE
       }
 
+      # Pin a prompt until prompt_auto; otherwise _prompt_auto_width picks one
+      # by terminal width before every prompt.
       prompt_minimal () {
-        export STARSHIP_CONFIG=''${XDG_CONFIG_HOME:-$HOME/.config}/starship-minimal.toml
+        typeset -g _prompt_mode=minimal
       }
 
       prompt_full () {
-        unset STARSHIP_CONFIG
+        typeset -g _prompt_mode=full
       }
 
+      prompt_auto () {
+        unset _prompt_mode
+      }
+
+      alias pm=prompt_minimal pf=prompt_full
+
       _prompt_auto_width () {
-        if [[ "$TERM" == "linux" || $COLUMNS -lt 100 ]]; then
+        if [[ $_prompt_mode == minimal || ( -z $_prompt_mode && ( "$TERM" == "linux" || $COLUMNS -lt 100 ) ) ]]; then
           export STARSHIP_CONFIG=''${XDG_CONFIG_HOME:-$HOME/.config}/starship-minimal.toml
         else
           unset STARSHIP_CONFIG
         fi
       }
       precmd_functions+=(_prompt_auto_width)
+
+      # Ctrl-X p: pin the other prompt and redraw it without running a command.
+      _prompt_toggle () {
+        if [[ -n $STARSHIP_CONFIG ]]; then prompt_full; else prompt_minimal; fi
+        _prompt_auto_width
+        zle reset-prompt
+      }
+      zle -N _prompt_toggle
+      bindkey '^Xp' _prompt_toggle
 
       if command -v nix-your-shell > /dev/null; then
         nix-your-shell zsh | source /dev/stdin

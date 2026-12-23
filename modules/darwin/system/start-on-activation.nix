@@ -3,7 +3,8 @@
   lib,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.system.startOnActivation;
   openIfNotRunning = proc: path: "pgrep -q ${proc} || open ${escapeShellArg path}";
 in {

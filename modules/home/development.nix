@@ -63,14 +63,11 @@ in {
           if cfg.ai.gateway.enable
           then profile.agent
           else profile."agent-standalone";
-        # propose-rule is currently the only skill. Its fallback (leaving a
-        # note in Basic Memory for a later session) needs the gateway, and
-        # on a work machine, proposed rule changes shouldn't go to a public
-        # repo anyway — so skip skills entirely when the gateway is disabled.
+        # One entry per skill, rather than the directory, so other configs
+        # can add their own
         skills =
-          if cfg.ai.gateway.enable
-          then profile.skills
-          else {};
+          lib.mapAttrs (name: _: "${profile.skills}/${name}")
+          (lib.filterAttrs (_: type: type == "directory") (builtins.readDir profile.skills));
         settings = {
           model = "sonnet";
           # Disabled in favor of Basic Memory MCP for cross-device access
@@ -81,6 +78,10 @@ in {
               GIT_CONFIG_COUNT = "1";
               GIT_CONFIG_KEY_0 = "commit.gpgsign";
               GIT_CONFIG_VALUE_0 = "false";
+              # The documented default. Some builds (2.1.318 on Rhizome) chose
+              # system alone, and on macOS 27 Claude Code reads almost nothing
+              # from the system store, so every request failed TLS.
+              CLAUDE_CODE_CERT_STORE = "bundled,system";
             }
             // lib.optionalAttrs cfg.ai.telemetry.enable {
               CLAUDE_CODE_ENABLE_TELEMETRY = "1";
@@ -159,6 +160,10 @@ in {
               "Bash(git add *)"
               "Bash(git blame *)"
               "Bash(git branch *)"
+              # Local and undone by the reflog. The -c form is how my
+              # instructions tell agents to commit, since signing needs me.
+              "Bash(git commit *)"
+              "Bash(git -c commit.gpgsign=false commit *)"
               "Bash(git diff *)"
               "Bash(git log *)"
               "Bash(git remote -v*)"
@@ -168,8 +173,7 @@ in {
               "Bash(git status)"
               "Bash(git tag -l *)"
               "Bash(git tag --list *)"
-              # GitHub CLI
-              "Bash(gh api:*)"
+              # GitHub CLI (`gh api` is in its own block below)
               "Bash(gh issue list*)"
               "Bash(gh issue status*)"
               "Bash(gh issue view*)"
@@ -211,7 +215,8 @@ in {
               "mcp__figma__get_metadata"
               "mcp__figma__get_screenshot"
               # MCP: the gateway on glyph, by upstream server. Globs follow tool
-              # renames upstream; obsidian-vault is left out so its writes prompt.
+              # renames upstream; obsidian-vault is left out so reading my
+              # notes prompts.
               "mcp__glyph__aws-knowledge__*"
               "mcp__glyph__basic-memory__*"
               "mcp__glyph__cloudflare-docs__*"
@@ -229,6 +234,56 @@ in {
         };
       };
     })
+
+    # `gh api`: reads run without asking, anything that could write asks.
+    # On the Macs `gh` holds my token, which can approve deployments and
+    # change repos as an admin. These rules catch the usual spellings, not
+    # every one (a script, or `curl` with `gh auth token`, gets past them),
+    # so they're a prompt, not a boundary. The lists here are appended to
+    # the ones above.
+    (mkIf cfg.ai.enable {
+      programs.claude-code.settings.permissions = {
+        # Paths Claude reads, written bare, with a leading slash, or quoted
+        # (as it does when the path has a `?`). A `*` matches spaces too, so
+        # these also match writes to the same paths; the ask rules catch
+        # those, since ask rules win over allow rules.
+        allow =
+          lib.concatMap
+          (path: map (prefix: "Bash(gh api ${prefix}${path})") ["" "/" "'" "'/" "\"" "\"/"])
+          ["repos/*" "user*" "search/*" "rate_limit*"];
+        # `gh api` sends a GET unless it's given a method or a body.
+        ask = [
+          "Bash(gh api *-X*)" # also -XPOST
+          "Bash(gh api *--method*)"
+          "Bash(gh api *-f*)" # also --field and --raw-field
+          "Bash(gh api *-F*)"
+          "Bash(gh api *--input*)"
+        ];
+      };
+    })
+
+    # Answering bot reviews is most of what agents write through `gh api`,
+    # and each reply would otherwise ask. Ask rules can't make exceptions,
+    # so these scripts do just that, outside `gh api`'s rules: list a PR's
+    # open review threads, reply to a bot's thread, and resolve one. The
+    # last two refuse threads a person started. gh-review-reply-human
+    # replies to those and isn't allowed here: llm-profile's
+    # address-pr-review skill allows it while that skill runs. GraphQL reads
+    # ask too, since `gh api graphql` takes its query with `-f`;
+    # gh-graphql-read runs them and refuses mutations. They call the `gh` on
+    # PATH, so on glyph they act as the agents' GitHub app, not as me.
+    (mkIf cfg.ai.enable (let
+      script = name:
+        pkgs.writeShellApplication {
+          inherit name;
+          runtimeInputs = [pkgs.jq];
+          text = builtins.readFile ./gh-review/${name}.sh;
+        };
+      allowed = ["gh-review-threads" "gh-review-reply" "gh-resolve-thread" "gh-graphql-read"];
+    in {
+      home.packages = map script (allowed ++ ["gh-review-reply-human"]);
+      programs.claude-code.settings.permissions.allow = map (name: "Bash(${name} *)") allowed;
+    }))
 
     (mkIf (cfg.ai.enable && cfg.ai.gateway.enable) {
       programs.mcp = {
@@ -268,14 +323,16 @@ in {
     })
 
     (mkIf cfg.javascript.enable {
-      home.packages = with pkgs; let
-        nodejs = nodejs_24;
-        yarn = yarn-berry.override {inherit nodejs;};
-      in [
-        jo
-        nodejs
-        yarn
-      ];
+      home.packages =
+        with pkgs;
+        let
+          nodejs = nodejs_24;
+          yarn = yarn-berry.override {inherit nodejs;};
+        in [
+          jo
+          nodejs
+          yarn
+        ];
     })
   ];
 }
