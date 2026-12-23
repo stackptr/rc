@@ -20,7 +20,4 @@
 
   # Scroll Reverser 2.1.1, ahead of nixpkgs
   (import ./scroll-reverser.nix)
-
-  # T3 Code 0.1.17 for session renewal, ahead of nixos-unstable
-  (import ./t3code.nix)
 ]
