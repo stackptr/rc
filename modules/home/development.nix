@@ -160,6 +160,10 @@ in {
               "Bash(git add *)"
               "Bash(git blame *)"
               "Bash(git branch *)"
+              # Local and undone by the reflog. The -c form is how my
+              # instructions tell agents to commit, since signing needs me.
+              "Bash(git commit *)"
+              "Bash(git -c commit.gpgsign=false commit *)"
               "Bash(git diff *)"
               "Bash(git log *)"
               "Bash(git remote -v*)"
@@ -211,18 +215,23 @@ in {
               "mcp__figma__get_metadata"
               "mcp__figma__get_screenshot"
               # MCP: the gateway on glyph, by upstream server. Globs follow tool
-              # renames upstream; obsidian-vault is left out so its writes prompt.
-              "mcp__glyph__aws-knowledge__*"
-              "mcp__glyph__basic-memory__*"
-              "mcp__glyph__cloudflare-docs__*"
-              "mcp__glyph__context7__*"
-              "mcp__glyph__deepwiki__*"
+              # renames upstream; obsidian-vault is left out so reading my
+              # notes prompts.
+              # home-manager ships programs.mcp servers in a generated plugin
+              # named "hm", so Claude Code names the tools
+              # mcp__plugin_hm_<server>__<tool>; plain mcp__glyph__ rules no
+              # longer match.
+              "mcp__plugin_hm_glyph__aws-knowledge__*"
+              "mcp__plugin_hm_glyph__basic-memory__*"
+              "mcp__plugin_hm_glyph__cloudflare-docs__*"
+              "mcp__plugin_hm_glyph__context7__*"
+              "mcp__plugin_hm_glyph__deepwiki__*"
               # grafana is read-only; see modules/nixos/llm/grafana-mcp.nix
-              "mcp__glyph__grafana__*"
-              "mcp__glyph__kagi__*"
-              "mcp__glyph__mcp-nixos__*"
+              "mcp__plugin_hm_glyph__grafana__*"
+              "mcp__plugin_hm_glyph__kagi__*"
+              "mcp__plugin_hm_glyph__mcp-nixos__*"
               # rc-source serves a read-only store path
-              "mcp__glyph__rc-source__*"
+              "mcp__plugin_hm_glyph__rc-source__*"
             ];
             deny = [];
           };
@@ -263,8 +272,10 @@ in {
     # open review threads, reply to a bot's thread, and resolve one. The
     # last two refuse threads a person started. gh-review-reply-human
     # replies to those and isn't allowed here: llm-profile's
-    # address-pr-review skill allows it while that skill runs. They call the
-    # `gh` on PATH, so on glyph they act as the agents' GitHub app, not as me.
+    # address-pr-review skill allows it while that skill runs. GraphQL reads
+    # ask too, since `gh api graphql` takes its query with `-f`;
+    # gh-graphql-read runs them and refuses mutations. They call the `gh` on
+    # PATH, so on glyph they act as the agents' GitHub app, not as me.
     (mkIf cfg.ai.enable (let
       script = name:
         pkgs.writeShellApplication {
@@ -272,7 +283,7 @@ in {
           runtimeInputs = [pkgs.jq];
           text = builtins.readFile ./gh-review/${name}.sh;
         };
-      allowed = ["gh-review-threads" "gh-review-reply" "gh-resolve-thread"];
+      allowed = ["gh-review-threads" "gh-review-reply" "gh-resolve-thread" "gh-graphql-read"];
     in {
       home.packages = map script (allowed ++ ["gh-review-reply-human"]);
       programs.claude-code.settings.permissions.allow = map (name: "Bash(${name} *)") allowed;
@@ -316,14 +327,16 @@ in {
     })
 
     (mkIf cfg.javascript.enable {
-      home.packages = with pkgs; let
-        nodejs = nodejs_24;
-        yarn = yarn-berry.override {inherit nodejs;};
-      in [
-        jo
-        nodejs
-        yarn
-      ];
+      home.packages =
+        with pkgs;
+        let
+          nodejs = nodejs_24;
+          yarn = yarn-berry.override {inherit nodejs;};
+        in [
+          jo
+          nodejs
+          yarn
+        ];
     })
   ];
 }

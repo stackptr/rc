@@ -12,11 +12,12 @@
 # directory name). oMLX rewrites both files from the admin dashboard
 # (http://127.0.0.1:8000/admin), so they can't be store symlinks. Instead
 # `settings` and `modelSettings` below are deep-merged into them before each
-# start, along with the master API key from agenix: declared keys win, and
-# everything else (sub-keys, server_aliases, models' pinned/default flags)
-# stays editable in the dashboard. A dashboard change to a declared key
-# lasts until the next restart. Declare only values that differ from oMLX's
-# defaults, so new defaults arrive with upgrades.
+# start, along with the master API key and the sub-keys from agenix
+# (lib/omlx-keys.nix): declared keys win, and everything else
+# (server_aliases, models' pinned flags) stays editable in the dashboard. A
+# dashboard change to a declared key, or a sub-key added there, lasts until
+# the next restart. Declare only values that differ from oMLX's defaults, so
+# new defaults arrive with upgrades.
 {
   config,
   inputs,
@@ -45,6 +46,21 @@
     };
   };
 
+  # Clients ask for `default` (oMLX resolves a model_alias after directory
+  # names), so changing the model here and switching Stroma moves all of them.
+  # It's also oMLX's default model (is_default), for requests that name none.
+  defaultModel = "Muse-Glimmer-1.5-30B-oQ4e";
+
+  # The merge never deletes keys, so the model that held the alias before
+  # would keep it, and oMLX would resolve `default` to whichever it finds
+  # first. Aliases set in the dashboard on other models are left alone.
+  defaultModelFilter = ''
+    | .models |= map_values(
+        (if .model_alias == "default" then del(.model_alias) else . end)
+        | del(.is_default)
+      )
+    | .models[$defaultModel] += {model_alias: "default", is_default: true}'';
+
   modelSettings.models = {
     "Qwen3.8-27B-MTPLX-Optimized-Quality" = {
       temperature = 1.0;
@@ -61,6 +77,23 @@
       mtp_enabled = true;
     };
   };
+
+  # Name -> client hosts; see the file for the format of each key's secret.
+  subKeys = builtins.attrNames (import ../../lib/omlx-keys.nix);
+
+  # Replaces the whole list. A key keeps its created_at as long as its value
+  # stays the same, so renaming one keeps its date.
+  subKeysFilter = ''
+    | (.auth.sub_keys // []) as $old
+    | .auth.sub_keys = [
+        ${builtins.toJSON subKeys}[] as $name
+        | ($ARGS.named[$name] | rtrimstr("\n") | sub("^[A-Za-z_][A-Za-z0-9_]*="; "")) as $key
+        | {
+            key: $key,
+            name: $name,
+            created_at: (([$old[] | select(.key == $key) | .created_at] | first) // (now | todate))
+          }
+      ]'';
 
   # A missing file starts from {}; jq's `*` merges objects recursively and
   # replaces arrays. `filter` runs after the merge, with `args` passed to jq.
@@ -103,10 +136,16 @@ in {
     mkdir -p ${basePath}
     umask 077
     ${mergeInto "${basePath}/settings.json" (json.generate "omlx-settings.json" settings) {
-      args = "--rawfile apiKey ${config.age.secrets.omlx-api-key.path}";
-      filter = ''| .auth.api_key = ($apiKey | rtrimstr("\n"))'';
+      args = lib.escapeShellArgs (
+        ["--rawfile" "apiKey" config.age.secrets.omlx-api-key.path]
+        ++ lib.concatMap (name: ["--rawfile" name config.age.secrets."omlx-key-${name}".path]) subKeys
+      );
+      filter = ''| .auth.api_key = ($apiKey | rtrimstr("\n"))${subKeysFilter}'';
     }}
-    ${mergeInto "${basePath}/model_settings.json" (json.generate "omlx-model-settings.json" modelSettings) {}}
+    ${mergeInto "${basePath}/model_settings.json" (json.generate "omlx-model-settings.json" modelSettings) {
+      args = lib.escapeShellArgs ["--arg" "defaultModel" defaultModel];
+      filter = defaultModelFilter;
+    }}
     # The keg's opt/ link, as the formula's own service uses: bin/omlx can
     # be taken by something else (the menubar app installs its CLI there),
     # and then `brew link` fails and bin/omlx isn't Homebrew's. --base-path
@@ -116,10 +155,19 @@ in {
 
   # Decrypted at boot, before login. If the daemon starts first, the merge
   # fails and launchd retries.
-  age.secrets.omlx-api-key = {
-    file = ./secrets/omlx-api-key.age;
-    owner = user;
-  };
+  age.secrets =
+    {
+      omlx-api-key = {
+        file = ./secrets/omlx-api-key.age;
+        owner = user;
+      };
+    }
+    // lib.listToAttrs (map (name:
+        lib.nameValuePair "omlx-key-${name}" {
+          file = ./secrets/omlx-keys/${name}.age;
+          owner = user;
+        })
+      subKeys);
 
   launchd.daemons.omlx.serviceConfig = {
     UserName = user;

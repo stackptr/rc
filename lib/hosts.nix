@@ -1,7 +1,6 @@
 inputs @ {
   self,
   nixpkgs,
-  nixpkgs-stable-24-05,
   agenix,
   home-manager,
   nix-darwin,
@@ -29,7 +28,6 @@ inputs @ {
     showBatteryStatus,
     lightweight ? false,
   }: let
-    pkgs-stable-24-05 = import nixpkgs-stable-24-05 {inherit system;};
     hostHomePath = ./../hosts/${configDir}/home.nix;
     hostHomeConfig =
       if builtins.pathExists hostHomePath
@@ -49,7 +47,7 @@ inputs @ {
         ++ nixpkgs.lib.optionals (hostHomeConfig != null) [hostHomeConfig];
     };
     home-manager.extraSpecialArgs = {
-      inherit hostname lightweight llm-profile pkgs-stable-24-05 showBatteryStatus;
+      inherit hostname lightweight llm-profile showBatteryStatus;
     };
   };
 
@@ -64,7 +62,6 @@ inputs @ {
       inherit system;
       specialArgs = {
         inherit inputs keys username hostname;
-        pkgs-stable-24-05 = import nixpkgs-stable-24-05 {inherit system;};
       };
       modules = [
         {environment.systemPackages = [agenix.packages.${system}.default];}
@@ -99,7 +96,6 @@ inputs @ {
       inherit system;
       specialArgs = {
         inherit inputs self keys username hostname;
-        pkgs-stable-24-05 = import nixpkgs-stable-24-05 {inherit system;};
         nixDarwin = nix-darwin;
       };
       modules = [

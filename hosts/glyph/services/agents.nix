@@ -52,7 +52,8 @@
   t3Port = 6767;
   # The agents reach MCPJungle only through this proxy, which serves only
   # their tool group: on MCPJungle's own port they'd get every server
-  # (the Obsidian vault included) and its unauthenticated admin API
+  # (the Obsidian vault and FreshRSS included) and its unauthenticated
+  # admin API
   mcpPort = 8099;
   mcpGroupPath = "/v0/groups/agents/mcp";
   mcpURL = "http://127.0.0.1:${toString mcpPort}${mcpGroupPath}";
@@ -77,7 +78,7 @@
     '';
 
   common = import ./agents-common.nix;
-  inherit (common) stromaModel;
+  inherit (common) stromaModel stromaModels;
   stromaURL = "http://stroma.note-iwato.ts.net:${toString common.stromaPort}/v1";
   json = pkgs.formats.json {};
 
@@ -103,7 +104,7 @@
     You run on glyph as `${user}`, sandboxed: you can't see other users' processes or the system journal, and you can't SSH to any host. Don't ask the user to run `journalctl`, `systemctl status` or `ps` for you: the `glyph` MCP server's grafana tools answer most of that.
 
     - Loki has journald from glyph, spore and zeta for 30 days: `{host="glyph", unit="t3code.service"}`, with `priority=~"[0-3]"` for errors. A unit's own stream has only its output; its start, stop and result lines come from systemd under the unit's description, not its name: `{host="glyph", app="systemd"} |= "Home Manager environment for opencode"`. Every deploy logs `{app="nixos-deploy"}`, with the revision and a package diff.
-    - Loki has GitHub Actions history for the user's repos, hourly: `{unit="github-actions-log.service"} | json`, one line per run (`kind="run"`) and per job (`kind="job"`, with `conclusion`, `queue_seconds`, `annotations`, and `unacquired` for jobs GitHub found no runner for), and the last 200 lines of each failed job's log (`kind="log"`, by `job_id`).
+    - Loki has GitHub Actions history for the user's repos, every 15 minutes: `{unit="github-actions-log.service"} | json`, one line per run (`kind="run"`) and per job (`kind="job"`, with `conclusion`, `queue_seconds`, `annotations`, and `unacquired` for jobs GitHub found no runner for), and up to 200 lines of each failed job's log, ending at its last error (`kind="log"`, by `job_id`).
     - Prometheus has unit states (`node_systemd_unit_state`), restarts (`node_systemd_service_restart_total`) and per-unit CPU and memory (`container_cpu_usage_seconds_total`, `container_memory_working_set_bytes`, by `unit`).
 
     Ask the user only for what neither shows, and say what you checked first.
@@ -112,7 +113,7 @@
 
     Only when the user asks to be notified (say, when a long task finishes), publish to ntfy, which posts to their Slack: `curl -s -H 'Title: <one line>' -d '<message>' ${ntfyAgentsURL}`. Messages are plain text, so links show as text.
   '';
-  # A shorter prompt helps a 27B model more than it helps Claude.
+  # A shorter prompt helps a 30B local model more than it helps Claude.
   context = pkgs.writeText "AGENTS.md" (profile.agent + githubNote + hostsNote);
   opencodeSettings = json.generate "opencode.json" {
     "$schema" = "https://opencode.ai/config.json";
@@ -131,9 +132,9 @@
       npm = "@ai-sdk/openai-compatible";
       name = "Stroma";
       options.baseURL = stromaURL;
-      # An oMLX sub-key, from opencode-env.age
+      # An oMLX sub-key (age.secrets.omlx-key-opencode below)
       options.apiKey = "{env:STROMA_API_KEY}";
-      models.${stromaModel}.name = "Qwen 3.8 27B";
+      models = lib.mapAttrs (_: name: {inherit name;}) stromaModels;
     };
   };
   piModels = json.generate "models.json" {
@@ -141,12 +142,7 @@
       baseUrl = stromaURL;
       api = "openai-completions";
       apiKey = "$STROMA_API_KEY";
-      models = [
-        {
-          id = stromaModel;
-          name = "Qwen 3.8 27B";
-        }
-      ];
+      models = lib.mapAttrsToList (id: name: {inherit id name;}) stromaModels;
     };
   };
   piSettings = json.generate "settings.json" {
@@ -194,6 +190,9 @@
         "${home}/.local/state/opencode"
         "${home}/.claude"
         "${home}/.pi/agent"
+        # Entire's state, written by its hooks
+        "${home}/.config/entire"
+        "${home}/.local/state/entire"
       ];
     };
   };
@@ -298,8 +297,11 @@
   # user, and the agents run their shell tools with it
   shell = lib.getExe pkgs.bash;
   # procps for ps: T3 reads the process table to stop agents and find the
-  # ports their servers listen on
-  path = [ghWithToken] ++ (with pkgs; [bash coreutils findutils gnugrep gnused git procps]);
+  # ports their servers listen on. entire for the Claude Code and git hooks
+  # of repos with Entire enabled, which skip silently without it. curl for
+  # the ntfy notifications hostsNote describes; the owner rules, not curl's
+  # absence, are what keep agents off loopback services.
+  path = [ghWithToken] ++ (with pkgs; [bash coreutils curl entire findutils gnugrep gnused git procps]);
   # Give up after 5 failed starts in 5 minutes instead of looping, so the
   # "Systemd unit failed" alert fires rather than only the restart one
   startLimit = {
@@ -307,9 +309,10 @@
     startLimitBurst = 5;
   };
 in {
-  # STROMA_API_KEY
-  age.secrets.opencode-env = {
-    file = ../secrets/opencode-env.age;
+  # STROMA_API_KEY: oMLX's "opencode" sub-key (lib/omlx-keys.nix), which the
+  # agent tiers share
+  age.secrets.omlx-key-opencode = {
+    file = ../../Stroma/secrets/omlx-keys/opencode.age;
     owner = user;
   };
   # CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`, so Claude Code agents
@@ -353,9 +356,9 @@ in {
   # anything running as this user could connect as the superuser. The socket
   # is hidden from the units; the opencode-out chain rejects TCP to 5432 on
   # any address. It also rejects MCPJungle's port, so the agents use only
-  # their tool group through mcpPort, the Obsidian vault's MCP server,
-  # which listens on loopback where they could otherwise reach it directly,
-  # and ntfy's port, so they publish only to their topic through
+  # their tool group through mcpPort, the Obsidian vault's and FreshRSS's
+  # MCP servers, which listen on loopback where they could otherwise reach
+  # them directly, and ntfy's port, so they publish only to their topic through
   # ntfyAgentsPort.
   networking.firewall.extraCommands = ''
     ip46tables -t mangle -N opencode-in 2>/dev/null || ip46tables -t mangle -F opencode-in
@@ -367,6 +370,7 @@ in {
     ip46tables -A opencode-out -p tcp --dport 5432 -j REJECT
     ip46tables -A opencode-out -p tcp --dport ${toString config.services.mcpjungle.port} -j REJECT
     ip46tables -A opencode-out -p tcp --dport ${toString config.services.obsidian-vault-mcp.port} -j REJECT
+    ip46tables -A opencode-out -p tcp --dport ${toString config.services.freshrss-mcp.port} -j REJECT
     ip46tables -A opencode-out -p tcp --dport ${toString ntfyPort} -j REJECT
     ip46tables -D OUTPUT -m owner --uid-owner ${user} -j opencode-out 2>/dev/null || true
     ip46tables -I OUTPUT -m owner --uid-owner ${user} -j opencode-out
@@ -380,11 +384,12 @@ in {
     ip46tables -X opencode-out 2>/dev/null || true
   '';
 
-  # The agents' MCP tools: every server but the Obsidian vault. Listed rather
+  # The agents' MCP tools: every server but the Obsidian vault and FreshRSS
+  # (feed articles are untrusted third-party text). Listed rather
   # than derived, so a server added later isn't theirs until it's added here.
   services.mcpjungle.groups.agents = {
     description = "Tools for the coding agents";
-    includedServers = ["aws-knowledge" "basic-memory" "cloudflare-docs" "context7" "deepwiki" "grafana" "kagi" "mcp-nixos" "rc-source"];
+    includedServers = ["aws-knowledge" "basic-memory" "cloudflare-docs" "context7" "deepwiki" "grafana" "kagi" "mcp-nixos" "rc-source" "serpapi"];
   };
   # Serves only that group's endpoint. proxy_pass names the path, so
   # whatever URI matched, MCPJungle sees this one.
@@ -461,6 +466,7 @@ in {
     ${workspaces} = dir;
     "${home}/.config" = dir;
     "${home}/.config/opencode" = dir;
+    "${home}/.config/entire" = dir;
     "${home}/.config/nono" = dir;
     "${home}/.config/nono/profiles" = dir;
     "${home}/.config/nono/profiles/agents.json" = link nonoProfile;
@@ -471,6 +477,7 @@ in {
     "${home}/.local/share/opencode" = dir;
     "${home}/.local/state" = dir;
     "${home}/.local/state/opencode" = dir;
+    "${home}/.local/state/entire" = dir;
     "${home}/.claude" = dir;
     "${home}/.pi" = dir;
     "${home}/.pi/agent" = dir;
@@ -545,6 +552,49 @@ in {
     };
   };
 
+  # Entire's git hooks in the repositories that enable it (a committed
+  # .entire/settings.json), so agents' commits get checkpoints. Elsewhere
+  # the devShell installs them, which T3's workspaces never enter, and
+  # `entire enable` would rewrite the committed agent hooks to its own
+  # version's, so only the git hooks are installed. Checkpoints stay in the
+  # clone: teleomycete can't push to the checkpoint repository, and Entire's
+  # pre-push hook passes its failures on to the agent's push.
+  systemd.services.agents-entire-hooks = {
+    description = "Entire git hooks in the agents' repositories";
+    after = ["systemd-tmpfiles-setup.service" "systemd-tmpfiles-resetup.service"];
+    path = with pkgs; [coreutils entire git gnugrep jq];
+    environment.HOME = home;
+    serviceConfig =
+      hardening
+      // {
+        Type = "oneshot";
+        Restart = "no";
+      };
+    script = ''
+      status=0
+      for settings in ${workspaces}/*/.entire/settings.json ${workspaces}/*/*/.entire/settings.json; do
+        [ -f "$settings" ] || continue
+        repo=$(dirname "$(dirname "$settings")")
+        cd "$repo" || continue
+        if ! grep -qs "Entire CLI hooks" "$(git rev-parse --git-path hooks)/prepare-commit-msg"; then
+          entire configure --force || status=1
+        fi
+        if ! jq -e '.strategy_options.push_sessions == false and .telemetry == false' .entire/settings.local.json >/dev/null 2>&1; then
+          entire configure --local --skip-push-sessions --telemetry=false || status=1
+        fi
+      done
+      exit $status
+    '';
+  };
+  # A repository T3 clones goes without checkpoints until the next run
+  systemd.timers.agents-entire-hooks = {
+    wantedBy = ["timers.target"];
+    timerConfig = {
+      OnBootSec = "2m";
+      OnUnitActiveSec = "5m";
+    };
+  };
+
   # code.zx.dev on spore proxies here
   systemd.services.opencode-web = {
     description = "OpenCode server";
@@ -562,7 +612,7 @@ in {
       hardening
       // {
         ExecStart = "${nonoRun} ${lib.getExe pkgs.opencode} serve --port ${toString opencodePort} --hostname 0.0.0.0";
-        EnvironmentFile = config.age.secrets.opencode-env.path;
+        EnvironmentFile = config.age.secrets.omlx-key-opencode.path;
         StateDirectory = "opencode";
         StateDirectoryMode = "0700";
         WorkingDirectory = workspaces;
@@ -579,7 +629,7 @@ in {
     home.stateVersion = "23.11";
     rc.development.ai.enable = true;
     # Their tool group, not the whole gateway (see mcpPort). Same server name,
-    # so the permission allowlist's mcp__glyph__ rules still match.
+    # so the permission allowlist's mcp__plugin_hm_glyph__ rules still match.
     programs.mcp.servers.glyph.url = lib.mkForce mcpURL;
     programs.claude-code = {
       # T3 runs pkgs.claude-code itself, through the nono wrapper
@@ -650,7 +700,7 @@ in {
       // {
         ExecStart = "${lib.getExe' t3code "t3"} serve --base-dir ${t3Home} --host 0.0.0.0 --port ${toString t3Port}";
         EnvironmentFile = [
-          config.age.secrets.opencode-env.path
+          config.age.secrets.omlx-key-opencode.path
           config.age.secrets.claude-code-env.path
         ];
         StateDirectory = ["opencode" "t3code"];

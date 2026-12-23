@@ -4,7 +4,8 @@
   pkgs,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.rc.darwin.defaults;
 in {
   options.rc.darwin.defaults = {

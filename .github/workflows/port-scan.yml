@@ -23,7 +23,7 @@ jobs:
       fields: ${{ steps.scan.outputs.fields }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-    - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+    - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       with:
         github_access_token: ${{ secrets.GITHUB_TOKEN }}
     - name: Read spore's address and allowed ports
@@ -78,7 +78,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ github.event_name != 'pull_request' && 'notify' || '' }}
     steps:
-    - uses: stackptr/actions/slack-notify@64f9d824393b74c4dabaec6834211b3032622008 # v1.2.0
+    - uses: stackptr/actions/slack-notify@758feb7876c0cf86a1dfb01cc0dece7ce9a6b170 # v1.2.1
       with:
         token: ${{ secrets.SLACK_BOT_TOKEN }}
         channel: "#alerts"

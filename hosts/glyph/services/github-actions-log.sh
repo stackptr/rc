@@ -24,11 +24,30 @@ job_line='
     unacquired: $unacquired, annotations: $annotations, url: .html_url
   }'
 
+# Retried on anything but a 4xx: a 5xx or 429, and a dropped, reset or
+# cut-off connection, which curl's --retry doesn't cover. The timeouts keep a
+# stalled connection from holding the unit for the better part of an hour.
+# The body goes to a file and is printed only once complete, so a cut-off
+# response fails here rather than in jq.
 auth=
 api() {
-  curl -sSfL -H "Authorization: Bearer $auth" \
-    -H "Accept: application/vnd.github+json" \
-    -H "X-GitHub-Api-Version: 2022-11-28" "https://api.github.com/$1" "${@:2}"
+  local body code status
+  body=$(mktemp)
+  for try in 1 2 3 4; do
+    status=0
+    code=$(curl -sSfL --connect-timeout 10 --max-time 120 -o "$body" -w '%{http_code}' \
+      -H "Authorization: Bearer $auth" \
+      -H "Accept: application/vnd.github+json" \
+      -H "X-GitHub-Api-Version: 2022-11-28" "https://api.github.com/$1" "${@:2}") || status=$?
+    if [ "$status" -eq 0 ] || [ "$try" -eq 4 ] ||
+      { [ "$code" -ge 400 ] && [ "$code" -lt 500 ] && [ "$code" -ne 429 ]; }; then
+      break
+    fi
+    sleep $((try * 15))
+  done
+  [ "$status" -ne 0 ] || cat "$body"
+  rm -f "$body"
+  return "$status"
 }
 
 # An installation token, as agents-github-token mints teleomycete's
@@ -71,6 +90,9 @@ for repo in $repos; do
   while read -r run; do
     id=$(jq -r .id <<<"$run")
     attempt=$(jq -r .run_attempt <<<"$run")
+    # Fetched before the loop, not in its process substitution, where a
+    # failure would go unnoticed and the run be logged without its jobs
+    jobs=$(api "repos/$repo/actions/runs/$id/attempts/$attempt/jobs?per_page=100")
     unacquired_jobs=0
     while read -r job; do
       job_id=$(jq -r .id <<<"$job")
@@ -106,7 +128,7 @@ for repo in $repos; do
               '{kind: "log", repo: $repo, run: $run, attempt: $attempt, job: $job, job_id: $job_id, line: .[:2000]}' >>"$out"
         fi
       fi
-    done < <(api "repos/$repo/actions/runs/$id/attempts/$attempt/jobs?per_page=100" | jq -c '.jobs[]')
+    done < <(jq -c '.jobs[]' <<<"$jobs")
 
     jq -c --arg repo "$repo" --argjson unacquired_jobs "$unacquired_jobs" '
       {

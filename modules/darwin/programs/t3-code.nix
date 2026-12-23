@@ -5,7 +5,8 @@
   username,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.programs.t3-code;
 
   jsonFormat = pkgs.formats.json {};
