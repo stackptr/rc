@@ -29,6 +29,23 @@ jobs:
           exit 1
         fi
 
+  # docs/ports.md is generated from every host's firewall, so a change to a
+  # firewall or an openFirewall shows up in the PR diff.
+  ports:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      with:
+        github_access_token: ${{ secrets.GITHUB_TOKEN }}
+    - name: Check docs/ports.md is current
+      run: |
+        scripts/ports
+        if ! git diff --exit-code docs/ports.md; then
+          echo "::error file=docs/ports.md::Out of date: run scripts/ports and commit the result"
+          exit 1
+        fi
+
   # The NixOS hosts, one job each. The macOS hosts are in eval-darwin and
   # build-darwin below.
   build:
@@ -189,7 +206,7 @@ jobs:
   # token is in the main-only `notify` environment, so PR runs can't post;
   # their failures show on the PR.
   notify:
-    needs: [lint, build, eval-darwin, build-darwin]
+    needs: [lint, ports, build, eval-darwin, build-darwin]
     if: failure() && github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: notify

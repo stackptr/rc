@@ -16,6 +16,7 @@ Layout:
 - `lib/hosts.nix`: host builders (`mkNixosHost`, `mkDarwinHost`); `lib/keys.nix`, `lib/secrets/`: SSH keys and agenix recipients
 - `overlays/`: package overrides, listed in `overlays/default.nix` with a comment saying why each exists
 - `packages/<name>/package.nix`: packages not in nixpkgs, exposed by `overlays/custom-packages.nix`
+- `docs/ports.md`: generated list of what each host's firewall lets in from the internet, the LAN and the tailnet (see Common Commands)
 
 ## Common Commands
 
@@ -33,6 +34,8 @@ just apply-remote spore           # Same as switch-remote, without asking
 nix-flake eval nixosConfigurations.<host>.config.system.build.toplevel.drvPath   # NixOS
 nix-flake eval darwinConfigurations.<host>.system.drvPath                       # macOS
 ```
+
+**Ports:** after changing a firewall, a service's `openFirewall`, or the router forwards in `lib/network.nix` (copied by hand from the eero app), run `scripts/ports` and commit `docs/ports.md` (rendered by `lib/ports.nix`). CI's `ports` job fails while it's stale, including on a flake update that changes a module's firewall defaults: that's the point, so review the diff rather than just regenerating.
 
 **Flake inputs:** `nix flake update --commit-lock-file`. The Update workflow (`update.yml`, calling stackptr/actions's reusable `update-flake.yml` pinned by SHA with `secrets: inherit`) does this daily as the `teleotrope` app and merges the PR itself once CI passes (see GitHub apps and rulesets). To update only some inputs, run it by hand with their names: `gh workflow run update.yml -f inputs="nixpkgs home-manager"` (blank updates all; unknown names fail the run). A partial update opens its PR from `gh/update-flake-<run id>`, so neither the daily run nor another partial update overwrites it.
 
