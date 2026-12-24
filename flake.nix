@@ -57,8 +57,9 @@
     # workflow would follow it. Bump the tag by hand. nixpkgs is not followed:
     # Hermes picks its Python from its own lock (pm/lock.json) and refuses a
     # nixpkgs without that version, and upstream builds only against its own.
+    # Fetched over git because GitHub intermittently answers 429 for its 81 MB tarball.
     hermes-agent = {
-      url = "github:NousResearch/hermes-agent/v0.21.7";
+      url = "git+https://github.com/NousResearch/hermes-agent?ref=refs/tags/v0.21.7&shallow=1";
       inputs.flake-parts.follows = "flake-parts";
     };
     nixpkgs-t3code = {
