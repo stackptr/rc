@@ -199,7 +199,7 @@ Journald streams carry these labels:
 
 **Alloy journal relabel names:** the source label is `__journal_` plus the lowercased field name, so `_SYSTEMD_UNIT` becomes `__journal__systemd_unit` (double underscore) and `PRIORITY` becomes `__journal_priority`.
 
-**Alloy active but shipping nothing:** if `loki_source_journal_target_lines_total` (`curl -s localhost:12345/metrics`) stays at 0 while `journalctl` works, alloy's libsystemd can't read the zstd-compressed journal. nixpkgs links it against `systemdLibs`, built without zstd; `overlays/grafana-alloy.nix` relinks it against full systemd. Deleting alloy's saved positions doesn't help.
+**Alloy active but shipping nothing:** if `loki_source_journal_target_lines_total` (`curl -s localhost:12345/metrics`) stays at 0 while `journalctl` works, alloy's libsystemd can't read the zstd-compressed journal. nixpkgs links it against `systemdLibs`, which was built without zstd for a while in Oct 2026 (NixOS/nixpkgs#571072 fixed it): check that `systemdLibs`' `buildInputs` include zstd, and if not, override alloy's `systemdLibs` with `systemd` in an overlay. Deleting alloy's saved positions doesn't help.
 
 ```logql
 {host="glyph", unit="navidrome.service", priority=~"[0-3]"}   # errors and above from one service
