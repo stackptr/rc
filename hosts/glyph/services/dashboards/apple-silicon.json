@@ -2123,7 +2123,7 @@
       },
       "title": "Tokens per second",
       "type": "timeseries",
-      "description": "",
+      "description": "Throughput across all requests, from oMLX's counters.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -2184,7 +2184,7 @@
       "id": 39,
       "gridPos": {
         "h": 8,
-        "w": "Throughput across all requests, from oMLX's counters.",
+        "w": 12,
         "x": 12,
         "y": 69
       }
@@ -2322,6 +2322,76 @@
         "type": "loki",
         "uid": "P8E80F9AEF21F6940"
       },
+      "title": "Generation speed: oMLX and Claude Code",
+      "type": "bargauge",
+      "description": "Median output tokens per second after the first token, per model, over the selected time range. Counts only responses over 500 tokens, so a model needs one in range to appear. oMLX is the selected Mac; Claude Code is every host that sends telemetry, and includes network and server load. Tokenizers differ between models, so the same text isn't the same number of tokens.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: tok/s",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      },
+      "targets": [
+        {
+          "expr": "quantile_over_time(0.5, {host=~\"$instance\", app=\"omlx\"} |~ \" tokens in .* tok/s\" | regexp `model=(?P<model>[^,]+), (?P<out>\\d+) tokens in [\\d.]+s \\((?P<tps>[\\d.]+) tok/s` | out > 500 | unwrap tps | __error__=\"\" [$__range]) by (model)",
+          "legendFormat": "{{model}}",
+          "refId": "A",
+          "queryType": "instant"
+        },
+        {
+          "expr": "quantile_over_time(0.5, {service_name=~\"claude-code.*\"} | event_name=\"api_request\" | output_tokens > 500 | ttft_ms > 0 | label_format tps=`{{ divf (mulf .output_tokens 1000) (subf .duration_ms .ttft_ms) }}` | unwrap tps | __error__=\"\" [$__range]) by (model)",
+          "legendFormat": "{{model}}",
+          "refId": "B",
+          "queryType": "instant"
+        }
+      ],
+      "id": 43,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 85
+      }
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "P8E80F9AEF21F6940"
+      },
       "title": "oMLX warnings and errors",
       "type": "logs",
       "description": "oMLX's server.log, shipped by Alloy on Stroma.",
@@ -2330,7 +2400,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 85
+        "y": 93
       },
       "options": {
         "showTime": true,
