@@ -26,6 +26,7 @@ in
     "ssh-client-key"
     "hermes-slack-env"
     "hermes-freshrss-env"
+    "tunarr-env"
   ]
   // {
     # teleomycete's key: kept with the other GitHub App keys, but glyph mints

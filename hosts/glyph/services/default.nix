@@ -30,6 +30,7 @@
     ./samba.nix
     ./webdav.nix
     ./torrents.nix
+    ./tunarr.nix
     ./vdf.nix
   ];
   users.groups.media = {};
