@@ -27,6 +27,13 @@ in {
     owner = "nginx";
     mode = "400";
   };
+  # proxy_set_header Authorization "Basic <TUNARR_BASIC_AUTH_USER:PASSWORD>";
+  # from glyph's tunarr-env, so change them together
+  age.secrets.tunarr-proxy-auth = {
+    file = ../../secrets/tunarr-proxy-auth.age;
+    owner = "nginx";
+    mode = "400";
+  };
   services.nginx = {
     enable = true;
     recommendedProxySettings = true;
@@ -226,6 +233,24 @@ in {
           proxyPass = "http://glyph.note-iwato.ts.net:8087";
           # Blazor Server keeps the UI on a SignalR websocket
           proxyWebsockets = true;
+        };
+      };
+      "tuner.zx.dev" = {
+        forceSSL = true;
+        useACMEHost = "zx.dev";
+        # For Tunarr's UI. Jellyfin and UHF can't sign in here; they use
+        # glyph's address.
+        requireAuth = true;
+        locations."/" = {
+          proxyPass = "http://glyph.note-iwato.ts.net:8002";
+          extraConfig = ''
+            # Tunarr's own login, so Pocket ID's is the only prompt
+            include ${config.age.secrets.tunarr-proxy-auth.path};
+            # Events stream over SSE
+            proxy_buffering off;
+            # Channel artwork uploads
+            client_max_body_size 20m;
+          '';
         };
       };
       "db.zx.dev" = {

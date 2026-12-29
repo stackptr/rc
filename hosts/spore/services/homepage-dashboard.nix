@@ -307,6 +307,13 @@ in {
             };
           }
           {
+            "Tunarr" = {
+              description = "TV channels";
+              href = "https://tuner.zx.dev";
+              icon = "tunarr";
+            };
+          }
+          {
             "Feishin" = {
               description = "Music streaming";
               href = "https://music.zx.dev";
