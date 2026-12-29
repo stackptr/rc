@@ -42,6 +42,8 @@ in {
       # Otherwise artwork redirects to the media source's URL, which only
       # resolves inside the container
       TUNARR_PROXY_ARTWORK = "true";
+      # Otherwise HDR films play dim and washed out
+      TUNARR_TONEMAP_ENABLED = "true";
     };
     volumes = [
       "${dataDir}:/config/tunarr"
