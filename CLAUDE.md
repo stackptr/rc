@@ -354,4 +354,4 @@ Hermes Agent (`hosts/glyph/services/hermes.nix`, flake input `hermes-agent` pinn
 ## Code style
 
 - All files should end with a newline.
-- After executing large changes, run `nix fmt .`. It runs alejandra, statix and nil; CI runs it too and fails if it changes or flags anything.
+- Before pushing, run `nix fmt .`: it runs alejandra, statix and nil, and there is no commit hook to run them (the flake turns git-hooks.nix's off). CI's required `lint` check runs it too and fails if it changes or flags anything.
