@@ -12,6 +12,12 @@
   # posthog is marked broken over a test-only input; Open WebUI needs it
   (import ./posthog.nix)
 
+  # Skip a fastmcp test that fails with mcp 1.30; mcp-nixos needs fastmcp
+  (import ./fastmcp.nix)
+
+  # Fix gfxstream's macOS build with newer clang; colima needs it
+  (import ./gfxstream.nix)
+
   # Link alloy against full systemd so it can read zstd journals
   (import ./grafana-alloy.nix)
 

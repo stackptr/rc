@@ -1,6 +1,7 @@
 # Web services and nginx configuration
 {
   config,
+  options,
   pkgs,
   lib,
   ...
@@ -64,7 +65,18 @@ in {
       # spore is the first hop, so $binary_remote_addr is the client.
       limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;
       limit_req_status 429;
+
+      # WebDAV Destination header for MOVE/COPY on docs.zx.dev: Finder sends
+      # https://docs.zx.dev/... but Apache sees itself as http://docs.zx.dev:8185.
+      map $http_destination $dav_dest {
+        default $http_destination;
+        "~^https://docs\.zx\.dev(/.*)$" http://docs.zx.dev:8185$1;
+      }
     '';
+    # The build fails on anything gixy reports. stale_dns_cache is about
+    # proxy_pass hosts changing address after nginx starts; ours are pinned in
+    # networking.hosts (hosts/spore/default.nix).
+    checkConfig.skips = options.services.nginx.checkConfig.skips.default ++ ["stale_dns_cache"];
     additionalModules = [pkgs.nginxModules.develkit pkgs.nginxModules.set-misc];
 
     virtualHosts = {
@@ -195,13 +207,6 @@ in {
             proxy_set_header Authorization "";
             client_max_body_size 0;
             proxy_request_buffering off;
-
-            # Rewrite WebDAV Destination header for MOVE/COPY: Finder sends
-            # https://docs.zx.dev/... but Apache sees itself as http://docs.zx.dev:8185.
-            set $dav_dest $http_destination;
-            if ($dav_dest ~ "^https://docs\.zx\.dev(/.*)$") {
-              set $dav_dest http://docs.zx.dev:8185$1;
-            }
             proxy_set_header Destination $dav_dest;
           '';
         };
