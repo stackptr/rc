@@ -262,6 +262,10 @@
           pkgs.writeShellScriptBin "pre-commit-run" ''
             ${pkgs.lib.getExe package} run --all-files --config ${configFile}
           '';
+        # No git hook: it reads a config symlink that only the checkout where
+        # the devShell ran has, so commits in other worktrees failed. `nix fmt`
+        # runs the same hooks, and CI's lint job checks them.
+        pre-commit.settings.install.enable = false;
         pre-commit.settings.hooks = {
           alejandra = {
             enable = true;
