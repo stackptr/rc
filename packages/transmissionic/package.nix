@@ -16,6 +16,13 @@ buildNpmPackage rec {
 
   npmDepsHash = "sha256-/Px6vthVCBw0vLhkeMNZ5VuZQWSr+iglYn4lUxKNEvE=";
 
+  # Transmission 4.1 reads the stray downloadDir in settings as download-dir
+  postPatch = ''
+    substituteInPlace src/views/AddTorrent.vue --replace-fail \
+      '{...this.settings, ...args}' \
+      '{bandwidthPriority: this.settings.bandwidthPriority, ...args}'
+  '';
+
   npmBuildScript = "build:webui";
   installPhase = ''
     runHook preInstall
