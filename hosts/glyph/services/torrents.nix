@@ -9,7 +9,7 @@
     package = pkgs.transmission_4;
     settings = {
       download-dir = "/mnt/torrents/complete";
-      incomplete-dir = "/mnt/torrents/incomplete";
+      incomplete-dir-enabled = false;
       peer-port = 53150;
       rpc-bind-address = "0.0.0.0";
       rpc-host-whitelist-enabled = false;
