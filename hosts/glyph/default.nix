@@ -45,6 +45,11 @@
   # them, and services that start before they're remounted fail.
   systemd.services.zfs-import-zdata.restartIfChanged = false;
 
+  services.zfs.autoScrub = {
+    enable = true;
+    pools = ["zdata"];
+  };
+
   users.users.colleen = {
     isSystemUser = true;
     group = "users";

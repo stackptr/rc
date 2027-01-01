@@ -10,6 +10,7 @@
     ./monitoring.nix
     ./omlx.nix
     ./programs.nix
+    ./time-machine.nix
   ];
 
   rc.darwin.defaults = {
