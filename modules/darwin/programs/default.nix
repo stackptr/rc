@@ -5,6 +5,7 @@
     ./codexbar.nix
     ./daisydisk.nix
     ./fastscripts.nix
+    ./goodlinks.nix
     ./iina.nix
     ./little-snitch.nix
     ./meetingbar.nix
