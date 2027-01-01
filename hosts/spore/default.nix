@@ -55,6 +55,13 @@
 
   boot.kernel.sysctl."vm.swappiness" = 1;
 
+  # spore doesn't use SCTP, and a kernel SCTP flaw was half of the nginx2root
+  # exploit chain, so stop the module from loading at all (a plain blacklist
+  # would still allow `modprobe sctp`).
+  boot.extraModprobeConfig = ''
+    install sctp ${pkgs.coreutils}/bin/false
+  '';
+
   swapDevices = [
     {
       device = "/swapfile";
